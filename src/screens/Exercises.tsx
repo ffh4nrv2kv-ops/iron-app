@@ -5,6 +5,8 @@ import { useT, exName, muscleName, equipName } from '../lib/i18n';
 import { nav, useRoute } from '../lib/router';
 import { Button, Chip, Empty, Field, Header, Input, Segmented, Sheet, toast } from '../components/ui';
 import { MUSCLES, EQUIP } from '../data/exercises';
+
+const MUSCLE_ABBR: Record<Muscle, string> = { chest: 'BR', shoulders: 'AX', biceps: 'BI', triceps: 'TR', forearms: 'UA', abs: 'MA', obliques: 'SM', quads: 'FL', hamstrings: 'BL', glutes: 'SÄ', calves: 'VA', traps: 'KA', lats: 'LA', upperback: 'ÖR', lowerback: 'LR', adductors: 'AD', fullbody: 'HK', cardio: 'KO' };
 import { useExerciseList } from '../components/ExercisePicker';
 import { addCustomExercise, toggleFavorite } from '../lib/actions';
 import { cn } from '../lib/utils';
@@ -58,9 +60,9 @@ export default function Exercises() {
           {list.slice(0, limit).map((e) => (
             <li key={e.id} className="flex items-center">
               <button className="flex-1 flex items-center gap-3 p-3 pl-4 text-left min-h-[60px] min-w-0" onClick={() => nav('/exercise/' + e.id)}>
-                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-accent/20 to-accent/5 text-accent grid place-items-center text-[11px] font-black shrink-0">{muscleName(e.primary, lang).slice(0, 3).toUpperCase()}</div>
+                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-accent/20 to-accent/5 text-accent grid place-items-center text-[11px] font-black shrink-0">{MUSCLE_ABBR[e.primary]}</div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold truncate">{exName(e, lang)}</p>
+                  <p className="font-semibold leading-snug line-clamp-2">{exName(e, lang)}</p>
                   <p className="text-xs text-muted truncate">{muscleName(e.primary, lang)} · {equipName(e.equipment, lang)}{e.custom ? ' · ' + t('Egen', 'Custom') : ''}</p>
                 </div>
                 <ChevronRight size={16} className="text-muted shrink-0" />

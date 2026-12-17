@@ -24,7 +24,7 @@ export default function History() {
       {fin.length === 0 && <Empty icon={<CalendarDays size={26} />} title={t('Ingen historik än', 'No history yet')} body={t('Dina avslutade pass hamnar här.', 'Your finished workouts show up here.')} action={<Button onClick={() => nav('/routines')}>{t('Starta ett pass', 'Start a workout')}</Button>} />}
       {groups.map((g) => (
         <section key={g.key} className="mt-5">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted capitalize">{g.key} · {g.items.length}</h2>
+          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted">{g.key} · {g.items.length}</h2>
           <div className="space-y-2.5">
             {g.items.map((w, i) => (
               <motion.button key={w.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02 }} onClick={() => nav('/history/' + w.id)} className="w-full glass rounded-3xl p-4 flex items-center gap-3 text-left">

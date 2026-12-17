@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, MessageCircle, Send, Trophy, UserPlus, UserCheck, Flame, Medal, Target, Award, Lock, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../lib/store';
 import { useT, exName } from '../lib/i18n';
 import { back, useRoute } from '../lib/router';
@@ -15,11 +15,13 @@ export default function Social() {
   const t = useT();
   const { query } = useRoute();
   const [tab, setTab] = useState<Tab>((query.get('tab') as Tab) || 'feed');
+  const qTab = query.get('tab');
+  useEffect(() => { if (qTab && ['feed', 'leaderboard', 'challenges', 'badges', 'friends'].includes(qTab)) setTab(qTab as Tab); }, [qTab]);
   return (
     <div>
       <Header title={t('Gemenskap', 'Community')} onBack={() => back('/')} />
-      <div className="-mx-4 px-4 overflow-x-auto no-scrollbar">
-        <Segmented className="min-w-[520px]" value={tab} onChange={setTab} options={[
+      <div>
+        <Segmented className="w-full [&_button]:px-1 [&_button]:text-[13px] [&_span]:whitespace-nowrap" value={tab} onChange={setTab} options={[
           { value: 'feed', label: t('Flöde', 'Feed') }, { value: 'leaderboard', label: t('Topplista', 'Leaders') },
           { value: 'challenges', label: t('Utmaningar', 'Challenges') }, { value: 'badges', label: t('Märken', 'Badges') }, { value: 'friends', label: t('Vänner', 'Friends') },
         ]} />

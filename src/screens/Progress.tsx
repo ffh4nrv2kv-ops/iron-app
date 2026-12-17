@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Trophy, ChevronDown, Scale, History as HistoryIcon, ChevronRight, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from 'recharts';
 import { useApp } from '../lib/store';
 import { useT, exName, muscleName } from '../lib/i18n';
@@ -19,6 +19,8 @@ export default function Progress() {
   const t = useT();
   const { query } = useRoute();
   const [tab, setTab] = useState<'overview' | 'prs' | 'muscles'>((query.get('tab') as 'prs') || 'overview');
+  const qTab = query.get('tab');
+  useEffect(() => { if (qTab === 'overview' || qTab === 'prs' || qTab === 'muscles') setTab(qTab); }, [qTab]);
   return (
     <div>
       <Header title={t('Framsteg', 'Progress')} right={<>
@@ -205,7 +207,7 @@ function PRBoard() {
               <button className="w-full flex items-center gap-3 p-4 text-left" onClick={() => setOpen(isOpen ? null : r.id)} aria-expanded={isOpen}>
                 <div className={cn('h-11 w-11 rounded-2xl grid place-items-center shrink-0', i < 3 ? 'bg-amber-400/15 text-amber-400' : 'bg-fg/[0.06] text-muted')}><Trophy size={20} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold truncate">{exName(ex, lang)}</p>
+                  <p className="font-bold leading-snug line-clamp-2">{exName(ex, lang)}</p>
                   <p className="text-xs text-muted">{r.best.bestSet.w ? `${fmtW(r.best.bestSet.w, unit)} × ${r.best.bestSet.r}` : `${r.best.bestSet.r} reps`} · {fmtDate(r.best.date, lang)}</p>
                 </div>
                 <div className="text-right">
@@ -266,7 +268,7 @@ function Muscles() {
       <div className="mt-3 space-y-2">
         {list.map(({ m, v }) => (
           <button key={m} onClick={() => setSel(m)} className={cn('w-full flex items-center gap-3 rounded-2xl px-3 py-2.5', sel === m ? 'bg-accent/10' : 'bg-fg/[0.03]')}>
-            <span className="w-28 text-left text-sm font-semibold truncate">{muscleName(m, lang)}</span>
+            <span className="w-[7.25rem] shrink-0 text-left text-[13px] font-semibold leading-tight">{muscleName(m, lang)}</span>
             <div className="flex-1 h-2.5 rounded-full bg-fg/10 overflow-hidden"><motion.div initial={{ width: 0 }} animate={{ width: `${Math.min(100, (v / targetSets) * 100)}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full bg-gradient-to-r from-accent-300 to-accent" /></div>
             <span className="w-10 text-right text-sm font-bold tabular-nums">{fmtNum(v, 0)}</span>
           </button>

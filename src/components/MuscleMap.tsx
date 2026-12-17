@@ -33,7 +33,7 @@ const BACK: Shape[] = [
 
 function Silhouette() {
   return (
-    <g fill="rgb(var(--fg) / 0.06)">
+    <g className="muscle-silhouette">
       <circle cx="100" cy="34" r="20" />
       <rect x="91" y="50" width="18" height="16" rx="6" />
       <path d="M72 68 Q100 58 128 68 L140 82 Q122 120 118 196 L82 196 Q78 120 60 82 Z" />

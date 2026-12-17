@@ -20,8 +20,7 @@ export const dispW = (kg: number, unit: Unit) => {
 };
 export const fmtW = (kg: number, unit: Unit, withUnit = true) => `${fmtNum(dispW(kg, unit), 2)}${withUnit ? ' ' + unit : ''}`;
 export function fmtBig(v: number) {
-  if (v >= 1_000_000) return fmtNum(v / 1_000_000, 1) + ' M';
-  if (v >= 10_000) return fmtNum(v / 1000, 1) + ' k';
+  if (v >= 1_000_000) return fmtNum(v / 1_000_000, 2) + ' M';
   return Math.round(v).toLocaleString('sv-SE');
 }
 export const fmtVol = (kg: number, unit: Unit) => `${fmtBig(toUnit(kg, unit))} ${unit}`;
@@ -46,7 +45,14 @@ export function fmtDuration(ms: number) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
-export const fmtMin = (ms: number) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+export const fmtMin = (ms: number) => {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  if (sec < 60) return `${sec} s`;
+  const m = Math.round(ms / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+};
+/** Versal endast på första bokstaven – svenska veckodagar och månader skrivs annars med gemener. */
+export const capFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('sv-SE') + s.slice(1) : s);
 export const fmtTimer = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
 
 export function fmtDate(ts: number | string, lang: 'sv' | 'en', opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {

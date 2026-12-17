@@ -69,7 +69,7 @@ export const PROGRAMS: Program[] = [
   {
     id: 'home', sv: 'Hemmaträning', en: 'Home Workouts', days: 3, level: 'beginner', goal: 'fatloss', weeks: 6, home: true,
     image: '1599058917212-d750089bc07e',
-    descSv: 'Ingen gymkort? Inga problem. Effektiva pass med kroppsvikt, hantlar och gummiband.',
+    descSv: 'Inget gymkort? Inga problem. Effektiva pass med kroppsvikt, hantlar och gummiband.',
     descEn: 'No gym? No problem. Effective sessions with bodyweight, dumbbells and bands.',
     days_: [
       { sv: 'Hemma – Överkropp', en: 'Home – Upper', items: [it('push-up_w', 4, 15, 60), it('one-arm-row_d', 4, 12, 60), it('pike-push-up_w', 3, 10, 60), it('band-pull-apart_r', 3, 20, 45), it('bench-dip_w', 3, 15, 45)] },

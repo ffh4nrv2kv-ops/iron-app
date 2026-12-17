@@ -10,7 +10,7 @@ export function targets(p: Profile) {
 export const SUPPLEMENTS = [
   { id: 'creatine', sv: 'Kreatin', en: 'Creatine', dose: '5 g', emoji: '⚡' },
   { id: 'vitd', sv: 'D-vitamin', en: 'Vitamin D', dose: '50 µg', emoji: '☀️' },
-  { id: 'omega3', sv: 'Omega-3', en: 'Omega-3', dose: '2 caps', emoji: '🐟' },
+  { id: 'omega3', sv: 'Omega-3', en: 'Omega-3', dose: '2 kapslar', emoji: '🐟' },
   { id: 'magnesium', sv: 'Magnesium', en: 'Magnesium', dose: '300 mg', emoji: '🌙' },
 ];
 

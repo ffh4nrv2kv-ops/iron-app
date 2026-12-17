@@ -6,7 +6,7 @@ import { useT, exName, muscleName } from '../lib/i18n';
 import { nav } from '../lib/router';
 import { Button, Confetti, Counter, Empty, toast } from '../components/ui';
 import { MuscleMap } from '../components/MuscleMap';
-import { finished, fmtMin, fmtW, getExercise, muscleLoad, prsInWorkout, toUnit, workoutMuscles, workoutSets, workoutVolume, fmtDate, downloadFile } from '../lib/utils';
+import { capFirst, finished, fmtMin, fmtW, getExercise, muscleLoad, prsInWorkout, toUnit, workoutMuscles, workoutSets, workoutVolume, fmtDate, downloadFile } from '../lib/utils';
 
 export default function Finish({ id }: { id: string }) {
   const s = useApp();
@@ -90,7 +90,7 @@ export default function Finish({ id }: { id: string }) {
         <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/30 blur-3xl" />
         <p className="relative text-xs font-black tracking-[0.3em] text-accent">IRON</p>
         <h2 className="relative mt-1 text-2xl font-black">{w.name}</h2>
-        <p className="relative text-sm text-muted capitalize">{fmtDate(w.startedAt, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="relative text-sm text-muted ">{capFirst(fmtDate(w.startedAt, lang, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
         <div className="relative mt-4 grid grid-cols-2 gap-3">
           <Big icon={<Clock size={16} />} label={t('Tid', 'Duration')} value={fmtMin(dur)} />
           <Big icon={<Dumbbell size={16} />} label={t('Volym', 'Volume')} value={<><Counter value={Math.round(toUnit(vol, unit))} /> <span className="text-sm text-muted">{unit}</span></>} />

@@ -5,7 +5,7 @@ import { useApp } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { back } from '../lib/router';
 import { Button, Card, Field, Header, Input, Ring, Section, Sheet, toast, Counter } from '../components/ui';
-import { dateKey, DAY, fmtDate, cn } from '../lib/utils';
+import { dateKey, DAY, fmtDate, cn, capFirst } from '../lib/utils';
 import { SUPPLEMENTS, targets } from '../lib/plan';
 import * as A from '../lib/actions';
 import { tick } from '../lib/audio';
@@ -42,7 +42,7 @@ export default function Nutrition() {
       <Header title={t('Kost', 'Nutrition')} subtitle={t(`Mål: ${goalLabel}`, `Goal: ${goalLabel}`)} onBack={() => back('/')} />
       <div className="flex items-center justify-between rounded-2xl bg-fg/[0.05] p-1">
         <button className="h-10 w-10 grid place-items-center rounded-xl" onClick={() => setOffset((o) => o + 1)} aria-label={t('Föregående dag', 'Previous day')}><ChevronLeft size={20} /></button>
-        <p className="font-bold capitalize">{offset === 0 ? t('Idag', 'Today') : offset === 1 ? t('Igår', 'Yesterday') : fmtDate(Date.now() - offset * DAY, lang, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+        <p className="font-bold">{offset === 0 ? t('Idag', 'Today') : offset === 1 ? t('Igår', 'Yesterday') : capFirst(fmtDate(Date.now() - offset * DAY, lang, { weekday: 'long', day: 'numeric', month: 'short' }))}</p>
         <button className="h-10 w-10 grid place-items-center rounded-xl disabled:opacity-30" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - 1))} aria-label={t('Nästa dag', 'Next day')}><ChevronRight size={20} /></button>
       </div>
 
@@ -82,8 +82,8 @@ export default function Nutrition() {
         <div className="-mx-4 px-4 flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {QUICK.map((q) => (
             <motion.button key={q.sv} whileTap={{ scale: 0.94 }} onClick={() => { A.addFood({ name: q[lang], kcal: q.kcal, protein: q.protein }, key); toast(`+${q.protein} g protein`); }}
-              className="shrink-0 rounded-2xl bg-fg/[0.06] px-3.5 py-2.5 text-left w-36">
-              <p className="text-sm font-semibold line-clamp-1">{q[lang]}</p>
+              className="shrink-0 rounded-2xl bg-fg/[0.06] px-3.5 py-2.5 text-left w-40">
+              <p className="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5em]">{q[lang]}</p>
               <p className="text-xs text-muted tabular-nums">{q.kcal} kcal · <b className="text-accent">{q.protein} g</b></p>
             </motion.button>
           ))}

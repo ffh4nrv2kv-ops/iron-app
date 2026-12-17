@@ -67,7 +67,7 @@ export default function Body() {
                 {[...s.body].reverse().slice(0, 15).map((b) => (
                   <div key={b.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                     <span className="w-20 text-muted">{fmtDate(b.date, lang)}</span>
-                    <span className="flex-1 font-semibold tabular-nums">{b.weight != null ? `${fmtNum(toUnit(b.weight, unit), 1)} ${unit}` : ''}{b.bodyFat != null ? ` · ${b.bodyFat} %` : ''}{b.waist != null ? ` · ${t('midja', 'waist')} ${b.waist}` : ''}</span>
+                    <span className="flex-1 font-semibold tabular-nums">{b.weight != null ? `${fmtNum(toUnit(b.weight, unit), 1)} ${unit}` : ''}{b.bodyFat != null ? ` · ${fmtNum(b.bodyFat, 1)} %` : ''}{b.waist != null ? ` · ${t('midja', 'waist')} ${fmtNum(b.waist, 1)}` : ''}</span>
                     <button onClick={() => { A.deleteBodyEntry(b.id); toast(t('Borttagen', 'Deleted'), 'info'); }} className="h-9 w-9 grid place-items-center rounded-xl text-muted hover:text-red-500" aria-label={t('Ta bort', 'Delete')}><Trash2 size={16} /></button>
                   </div>
                 ))}

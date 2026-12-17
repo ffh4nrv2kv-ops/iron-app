@@ -1,12 +1,11 @@
 import { motion } from 'framer-motion';
 import { Bell, Flame, Play, Plus, Trophy, X, ChevronRight, Check, Users, Sparkles, Quote, RefreshCw, Utensils, Scale } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { LineChart, Line, ResponsiveContainer, YAxis } from 'recharts';
 import { useApp, update } from '../lib/store';
 import { useT, exName, QUOTES } from '../lib/i18n';
 import { nav } from '../lib/router';
 import { Avatar, Button, Card, Counter, Ring, Section, toast } from '../components/ui';
-import { allPRs, finished, fmtW, fmtVol, getExercise, startOfWeek, streakDays, dateKey, unsplash, relTime, toUnit, fmtNum, cn } from '../lib/utils';
+import { allPRs, finished, fmtW, fmtVol, getExercise, startOfWeek, streakDays, dateKey, unsplash, relTime, toUnit, fmtNum, cn, capFirst } from '../lib/utils';
 import { nextRoutine, targets, volumeTarget, weekVolume } from '../lib/plan';
 import { startWorkout, toggleSupplement } from '../lib/actions';
 import { flushQueue } from '../lib/sync';
@@ -51,7 +50,7 @@ export default function Home() {
       <header className="flex items-center gap-3 pt-safe-2 pb-2">
         <button onClick={() => nav('/profile')} aria-label={t('Profil', 'Profile')}><Avatar src={s.profile.avatar} name={s.profile.name || 'IRON'} size={44} /></button>
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-muted capitalize">{new Date().toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-sm text-muted">{capFirst(new Date().toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
           <h1 className="text-2xl font-extrabold tracking-tight truncate">{greet}{s.profile.name ? `, ${s.profile.name.split(' ')[0]}` : ''} 👋</h1>
         </div>
         <button onClick={() => nav('/notifications')} className="relative h-11 w-11 rounded-2xl bg-fg/[0.06] grid place-items-center" aria-label={t(`Notiser, ${unread} olästa`, `Notifications, ${unread} unread`)}>
@@ -95,8 +94,8 @@ export default function Home() {
         <Card className="col-span-1 flex flex-col items-center !p-4" onClick={() => nav('/progress')}>
           <Ring value={vol / target} size={118} stroke={11}>
             <div>
-              <p className="text-[22px] font-black leading-none tabular-nums"><Counter value={Math.round(toUnit(vol, unit) / 100) / 10} decimals={1} /><span className="text-xs font-bold text-muted"> k</span></p>
-              <p className="text-[10px] font-semibold text-muted mt-0.5">{unit} / {fmtNum(toUnit(target, unit) / 1000, 1)}k</p>
+              <p className="text-[22px] font-black leading-none tabular-nums"><Counter value={toUnit(vol, unit)} /></p>
+              <p className="text-[10px] font-semibold text-muted mt-0.5">{t('av', 'of')} {Math.round(toUnit(target, unit)).toLocaleString('sv-SE')} {unit}</p>
             </div>
           </Ring>
           <p className="mt-2 text-sm font-bold">{t('Veckovolym', 'Weekly volume')}</p>
@@ -164,11 +163,7 @@ export default function Home() {
             <p className={cn('text-xs font-semibold', wDelta >= 0 ? 'text-emerald-500' : 'text-sky-400')}>{wDelta >= 0 ? '+' : ''}{fmtNum(wDelta, 1)} {unit} · {t('8 veckor', '8 weeks')}</p>
           </div>
           <div className="flex-1 h-14">
-            {weights.length > 1 && (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weights}><YAxis hide domain={['dataMin - 0.5', 'dataMax + 0.5']} /><Line type="monotone" dataKey="w" stroke="#FF5A1F" strokeWidth={2.5} dot={false} isAnimationActive /></LineChart>
-              </ResponsiveContainer>
-            )}
+            {weights.length > 1 && <Sparkline values={weights.map((x) => x.w)} />}
           </div>
           <ChevronRight size={18} className="text-muted" />
         </Card>
@@ -199,6 +194,21 @@ export default function Home() {
         <figcaption className="mt-2 text-xs font-semibold text-muted uppercase tracking-wider">{t('Dagens citat', 'Quote of the day')}</figcaption>
       </motion.figure>
     </PullToRefresh>
+  );
+}
+
+function Sparkline({ values }: { values: number[] }) {
+  const min = Math.min(...values), max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * 100, 34 - ((v - min) / span) * 28]);
+  const line = pts.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+  const area = line + ' L100 40 L0 40 Z';
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden>
+      <defs><linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FF5A1F" stopOpacity="0.35" /><stop offset="100%" stopColor="#FF5A1F" stopOpacity="0" /></linearGradient></defs>
+      <motion.path d={area} fill="url(#sparkFill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.3 }} />
+      <motion.path d={line} fill="none" stroke="#FF5A1F" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: 'easeOut' }} />
+    </svg>
   );
 }
 
