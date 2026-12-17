@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Camera, LogIn, LogOut, Scale, Settings as Cog, Sparkles, Users, Utensils, History, Wand2, Pencil, Award } from 'lucide-react';
+import { Globe, Lock, Bell, ChevronRight, Camera, LogIn, LogOut, Scale, Settings as Cog, Sparkles, Users, Utensils, History, Wand2, Pencil, Award } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -56,6 +56,7 @@ export default function Profile() {
           <p className="text-sm text-muted truncate">{loggedIn ? s.auth.email || s.profile.email : t('Inte inloggad · lokalt konto', 'Not signed in · local account')}</p>
           <div className="mt-1.5 flex gap-1.5">
             {s.pro.active ? <span className="rounded-full bg-gradient-to-r from-accent-400 to-accent-600 text-white px-2.5 py-0.5 text-xs font-black">PRO</span> : <button onClick={() => nav('/paywall')} className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-xs font-bold inline-flex items-center gap-1"><Sparkles size={11} />{t('Uppgradera', 'Upgrade')}</button>}
+            <button onClick={() => nav('/settings')} className="rounded-full bg-fg/[0.08] px-2.5 py-0.5 text-xs font-bold inline-flex items-center gap-1">{s.profile.isPrivate ? <Lock size={11} /> : <Globe size={11} />}{s.profile.isPrivate ? t('Privat konto', 'Private account') : t('Publikt konto', 'Public account')}</button>
             <span className="rounded-full bg-fg/[0.08] px-2.5 py-0.5 text-xs font-bold">🔥 {streakDays(s.workouts)}</span>
           </div>
         </div>

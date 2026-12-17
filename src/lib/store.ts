@@ -18,8 +18,23 @@ function load(): AppState {
   } catch { /* ignore */ }
   return createDemoState();
 }
+// Äldre sparade inlägg saknar bild, bildtext och synlighet. Fyll på från demon per titel, och gör Johan privat.
+function migrateFeed(s: AppState): AppState {
+  if (!Array.isArray(s.feed)) return s;
+  const demo = createDemoState();
+  const byTitle = new Map(demo.feed.map((p) => [p.title, p]));
+  const feed = s.feed.map((p) => {
+    if (p.visibility) return p;
+    const d = byTitle.get(p.title);
+    return d && d.userId === p.userId ? { ...p, visibility: d.visibility || 'public', caption: p.caption ?? d.caption, image: p.image ?? d.image } : { ...p, visibility: 'public' as const };
+  });
+  const friends = s.friends.map((f) => (f.id === 'johan' && f.isPrivate === undefined ? { ...f, isPrivate: true } : f));
+  return { ...s, feed, friends };
+}
+
 // Äldre sparad data saknar followsYou. Fyll i demovärden så att ömsesidiga vänner fungerar direkt.
 function migrateSocial(s: AppState): AppState {
+  s = migrateFeed(s);
   if (!Array.isArray(s.friends) || s.friends.every((f) => typeof f.followsYou === 'boolean')) return s;
   const demo = new Map(createDemoState().friends.map((f) => [f.id, f]));
   return {

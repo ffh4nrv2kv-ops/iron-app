@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, MessageCircle, Send, Trophy, UserPlus, UserCheck, Flame, Medal, Target, Award, Lock, Trash2 } from 'lucide-react';
+import { Clock, Globe, Plus, Heart, MessageCircle, Send, Trophy, UserPlus, UserCheck, Flame, Medal, Target, Award, Lock, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../lib/store';
 import { useT, exName } from '../lib/i18n';
@@ -8,7 +8,8 @@ import { Avatar, Button, Card, Empty, Header, Input, Segmented, Sheet, toast } f
 import { allPRs, cn, finished, fmtVol, getExercise, relTime, startOfWeek, streakDays, workoutVolume, exerciseHistory, fmtBig, toUnit } from '../lib/utils';
 import * as A from '../lib/actions';
 import type { AppState, FeedPost } from '../lib/types';
-import { followButtonLabel, relation, relationLabel } from '../lib/social';
+import { canSeePost, followButtonLabel, postVisibility, relation, relationLabel } from '../lib/social';
+import { PostComposer } from '../components/PostComposer';
 import { nav } from '../lib/router';
 
 type Tab = 'feed' | 'leaderboard' | 'challenges' | 'badges' | 'friends';
@@ -42,51 +43,98 @@ function useUser() {
   return (id: string) => (id === 'me' ? { name: s.profile.name || 'Du', avatar: s.profile.avatar } : s.friends.find((f) => f.id === id) || { name: '?', avatar: '' });
 }
 
-function Feed() {
+function VisibilityBadge({ v }: { v: 'public' | 'friends' }) {
+  const t = useT();
+  return v === 'friends'
+    ? <span className="inline-flex items-center gap-1 rounded-full bg-fg/[0.08] px-2 py-0.5 text-[11px] font-bold text-muted"><Lock size={11} />{t('Bara vänner', 'Friends only')}</span>
+    : <span className="inline-flex items-center gap-1 rounded-full bg-fg/[0.06] px-2 py-0.5 text-[11px] font-bold text-muted"><Globe size={11} />{t('Alla', 'Everyone')}</span>;
+}
+
+export function FeedCard({ p, onComments }: { p: FeedPost; onComments: (p: FeedPost) => void }) {
   const s = useApp();
   const t = useT();
   const user = useUser();
-  const [comments, setComments] = useState<FeedPost | null>(null);
-  const followed = new Set(s.friends.filter((f) => f.following).map((f) => f.id));
-  const posts = s.feed.filter((p) => p.userId === 'me' || followed.has(p.userId)).sort((a, b) => b.date - a.date);
-  const live = comments ? s.feed.find((p) => p.id === comments.id) || null : null;
-  if (!posts.length) return <Empty icon={<UserPlus size={26} />} title={t('Ditt flöde är tomt', 'Your feed is empty')} body={t('Följ vänner för att se deras pass här.', 'Follow friends to see their workouts here.')} />;
+  const u = user(p.userId);
+  const liked = p.likes.includes('me');
+  const unit = s.settings.unit;
   return (
-    <div className="mt-4 space-y-4">
-      {posts.map((p, i) => {
-        const u = user(p.userId);
-        const liked = p.likes.includes('me');
-        return (
-          <motion.article key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.04 }} className="glass rounded-3xl overflow-hidden">
-            <div className="flex items-center gap-3 p-4 pb-3">
-              <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => p.userId !== 'me' && nav('/friend/' + p.userId)} aria-label={u.name}>
-                <Avatar src={u.avatar} name={u.name} size={42} />
-                <div className="flex-1 min-w-0"><p className="font-bold truncate">{u.name}</p><p className="text-xs text-muted">{relTime(p.date, s.settings.lang)}</p></div>
-              </button>
-              {p.prs > 0 && <span className="rounded-full bg-amber-400/15 text-amber-500 px-2 py-1 text-xs font-bold inline-flex items-center gap-1"><Trophy size={12} />{p.prs} PR</span>}
+    <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-3xl overflow-hidden">
+      <div className="flex items-center gap-3 p-3.5">
+        <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => p.userId !== 'me' && nav('/friend/' + p.userId)} aria-label={u.name}>
+          <Avatar src={u.avatar} name={u.name} size={40} />
+          <div className="min-w-0">
+            <p className="font-bold truncate leading-tight">{u.name}</p>
+            <p className="text-xs text-muted truncate">{p.title} · {relTime(p.date, s.settings.lang)}</p>
+          </div>
+        </button>
+        <VisibilityBadge v={postVisibility(p)} />
+      </div>
+      {p.image ? (
+        <div className="relative bg-zinc-900">
+          <img src={p.image} alt={p.caption || p.title} loading="lazy" decoding="async" className="block w-full object-cover bg-zinc-900" style={{ aspectRatio: '4 / 5', maxHeight: 480 }} />
+          {(p.durationMin > 0 || p.volume > 0) && (
+            <div className="absolute left-3 bottom-3 flex items-center gap-2 rounded-full bg-black/55 backdrop-blur px-3 py-1.5 text-xs font-bold text-white tabular-nums">
+              <span className="inline-flex items-center gap-1"><Clock size={12} />{p.durationMin} min</span>
+              <span>{fmtVol(p.volume, unit)}</span>
+              {p.prs > 0 && <span className="inline-flex items-center gap-1 text-amber-300"><Trophy size={12} />{p.prs} PR</span>}
             </div>
-            <div className="px-4">
-              <h3 className="text-lg font-extrabold">{p.title}</h3>
-              <div className="mt-2 flex gap-4 text-sm">
-                <span><b className="tabular-nums">{p.durationMin}</b> <span className="text-muted">min</span></span>
-                <span><b className="tabular-nums">{fmtBig(toUnit(p.volume, s.settings.unit))}</b> <span className="text-muted">{s.settings.unit}</span></span>
-                <span><b>{p.exercises.length}</b> <span className="text-muted">{t('övningar', 'exercises')}</span></span>
-              </div>
-              <p className="mt-2 text-sm text-muted line-clamp-2">{p.exercises.map((id) => exName(getExercise(id, s.customExercises), s.settings.lang).replace(/ \(.*\)/, '')).join(' · ')}</p>
-            </div>
-            {p.image && <img src={p.image} alt="" loading="lazy" className="mt-3 h-52 w-full object-cover" />}
-            <div className="flex items-center gap-1 p-2">
-              <motion.button whileTap={{ scale: 0.85 }} onClick={() => A.toggleLike(p.id)} aria-pressed={liked} aria-label={t('Gilla', 'Like')} className={cn('flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold', liked ? 'text-accent' : 'text-muted')}>
-                <motion.span key={String(liked)} initial={{ scale: liked ? 0.4 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 12 }}><Heart size={21} fill={liked ? 'currentColor' : 'none'} /></motion.span>
-                <span className="tabular-nums">{p.likes.length}</span>
-              </motion.button>
-              <button onClick={() => setComments(p)} className="flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold text-muted" aria-label={t('Kommentarer', 'Comments')}><MessageCircle size={21} /><span className="tabular-nums">{p.comments.length}</span></button>
-              {p.likes.length > 0 && <p className="ml-auto pr-3 text-xs text-muted truncate">{p.likes.slice(0, 2).map((l) => user(l).name.split(' ')[0]).join(', ')}{p.likes.length > 2 ? t(` +${p.likes.length - 2}`, ` +${p.likes.length - 2}`) : ''}</p>}
-            </div>
-          </motion.article>
-        );
-      })}
+          )}
+        </div>
+      ) : (
+        <div className="mx-3.5 rounded-2xl bg-fg/[0.04] p-3">
+          <div className="flex gap-4 text-sm">
+            <span><b className="tabular-nums">{p.durationMin}</b> <span className="text-muted">min</span></span>
+            <span><b className="tabular-nums">{fmtVol(p.volume, unit)}</b> <span className="text-muted">{t('volym', 'volume')}</span></span>
+            <span><b>{p.exercises.length}</b> <span className="text-muted">{t('övningar', 'exercises')}</span></span>
+            {p.prs > 0 && <span className="ml-auto inline-flex items-center gap-1 text-amber-500 font-bold"><Trophy size={13} />{p.prs} PR</span>}
+          </div>
+          {p.exercises.length > 0 && <p className="mt-1.5 text-sm text-muted line-clamp-2">{p.exercises.map((id) => exName(getExercise(id, s.customExercises), s.settings.lang).replace(/ \(.*\)/, '')).join(' · ')}</p>}
+        </div>
+      )}
+      <div className="flex items-center gap-1 px-1.5 pt-1">
+        <motion.button whileTap={{ scale: 0.85 }} onClick={() => A.toggleLike(p.id)} aria-pressed={liked} aria-label={t('Gilla', 'Like')} className={cn('flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold', liked ? 'text-accent' : 'text-fg')}>
+          <motion.span key={String(liked)} initial={{ scale: liked ? 0.4 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 12 }}><Heart size={23} fill={liked ? 'currentColor' : 'none'} /></motion.span>
+          <span className="tabular-nums">{p.likes.length}</span>
+        </motion.button>
+        <button onClick={() => onComments(p)} className="flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold text-fg" aria-label={t('Kommentarer', 'Comments')}><MessageCircle size={23} /><span className="tabular-nums">{p.comments.length}</span></button>
+        {p.likes.length > 0 && <p className="ml-auto pr-3 text-xs text-muted truncate">{t('Gillat av', 'Liked by')} {p.likes.slice(0, 2).map((l) => user(l).name.split(' ')[0]).join(', ')}{p.likes.length > 2 ? ` +${p.likes.length - 2}` : ''}</p>}
+      </div>
+      {p.caption && <p className="px-4 pb-1 text-[15px] leading-snug"><b>{u.name.split(' ')[0]}</b> {p.caption}</p>}
+      {p.comments.length > 0 && (
+        <button onClick={() => onComments(p)} className="block px-4 pb-1 text-sm text-muted text-left">
+          {p.comments.length === 1 ? t('Visa kommentaren', 'View the comment') : t(`Visa alla ${p.comments.length} kommentarer`, `View all ${p.comments.length} comments`)}
+        </button>
+      )}
+      <div className="h-3" />
+    </motion.article>
+  );
+}
+
+function Feed() {
+  const s = useApp();
+  const t = useT();
+  const [comments, setComments] = useState<FeedPost | null>(null);
+  const [compose, setCompose] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'friends'>('all');
+  const posts = s.feed.filter((p) => canSeePost(p, s.friends, filter)).sort((a, b) => b.date - a.date);
+  const live = comments ? s.feed.find((p) => p.id === comments.id) || null : null;
+  return (
+    <div className="mt-4">
+      <div className="flex items-center gap-2">
+        {([['all', t('Alla', 'Everyone')], ['friends', t('Bara vänner', 'Friends only')]] as const).map(([v, label]) => (
+          <button key={v} onClick={() => setFilter(v)} aria-pressed={filter === v} className={cn('h-9 px-4 rounded-full text-sm font-bold transition-colors', filter === v ? 'bg-fg text-bg' : 'bg-fg/[0.06] text-muted')}>{label}</button>
+        ))}
+        <Button size="sm" className="ml-auto" icon={<Plus size={16} />} onClick={() => setCompose(true)}>{t('Nytt inlägg', 'New post')}</Button>
+      </div>
+      {posts.length === 0 ? (
+        <Empty icon={<UserPlus size={26} />} title={filter === 'friends' ? t('Inga väninlägg än', 'No friend posts yet') : t('Ditt flöde är tomt', 'Your feed is empty')} body={t('Dela ett pass eller följ vänner för att se deras inlägg här.', 'Share a workout or follow friends to see their posts here.')} />
+      ) : (
+        <div className="mt-4 space-y-4">
+          {posts.map((p) => <FeedCard key={p.id} p={p} onComments={setComments} />)}
+        </div>
+      )}
       <CommentsSheet post={live} onClose={() => setComments(null)} />
+      <PostComposer open={compose} onClose={() => setCompose(false)} />
     </div>
   );
 }

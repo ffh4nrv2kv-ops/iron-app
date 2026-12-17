@@ -1,4 +1,4 @@
-import type { Friend } from './types';
+import type { FeedPost, Friend } from './types';
 
 export type Relation = 'friends' | 'following' | 'followsYou' | 'none';
 
@@ -23,4 +23,24 @@ export function followButtonLabel(r: Relation, lang: 'sv' | 'en') {
   const sv = { friends: 'Vänner', following: 'Följer', followsYou: 'Följ tillbaka', none: 'Följ' }[r];
   const en = { friends: 'Friends', following: 'Following', followsYou: 'Follow back', none: 'Follow' }[r];
   return lang === 'sv' ? sv : en;
+}
+
+
+
+export const postVisibility = (p: Pick<FeedPost, 'visibility'>) => p.visibility || 'public';
+
+/**
+ * Vilka inlägg jag får se:
+ * - mina egna alltid
+ * - ömsesidiga vänner: alla deras inlägg
+ * - andra: bara publika inlägg, och bara om kontot inte är privat
+ */
+export function canSeePost(p: FeedPost, friends: Friend[], filter: 'all' | 'friends' = 'all') {
+  if (p.userId === 'me') return true;
+  const f = friends.find((x) => x.id === p.userId);
+  const mutual = !!f && isMutual(f);
+  if (filter === 'friends') return mutual;
+  if (mutual) return true;
+  if (f?.isPrivate) return false;
+  return postVisibility(p) === 'public';
 }

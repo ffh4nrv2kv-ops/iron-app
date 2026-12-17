@@ -147,7 +147,7 @@ function TabBar({ current, lang }: { current: string; lang: 'sv' | 'en' }) {
           const Icon = t.icon;
           return (
             <button key={t.path} onClick={() => nav(t.path)} aria-current={active ? 'page' : undefined} className="relative flex-1 flex flex-col items-center justify-center gap-1 min-w-[44px]">
-              {active && <motion.span layoutId="tabpill" className="absolute inset-x-2 inset-y-2 rounded-2xl bg-accent/12" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              {active && <span className="absolute inset-x-2 inset-y-2 rounded-2xl bg-accent/12" />}
               <Icon size={22} strokeWidth={active ? 2.4 : 2} className={cn('relative transition-colors', active ? 'text-accent' : 'text-muted')} />
               <span className={cn('relative text-[10.5px] font-semibold', active ? 'text-accent' : 'text-muted')}>{lang === 'sv' ? t.sv : t.en}</span>
             </button>

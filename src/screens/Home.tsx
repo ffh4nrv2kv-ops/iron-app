@@ -60,7 +60,7 @@ export default function Home() {
       </header>
 
       {!s.welcomeDismissed && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative mt-3 rounded-3xl p-5 overflow-hidden bg-gradient-to-br from-accent/25 via-accent/10 to-transparent border border-accent/25">
+        <div className="relative mt-3 rounded-3xl p-5 overflow-hidden bg-gradient-to-br from-accent/25 via-accent/10 to-transparent border border-accent/25">
           <button onClick={() => update({ welcomeDismissed: true })} className="absolute right-3 top-3 h-9 w-9 grid place-items-center rounded-xl bg-fg/10" aria-label={t('Stäng', 'Close')}><X size={16} /></button>
           <Sparkles className="text-accent" size={22} />
           <h2 className="mt-2 text-lg font-extrabold pr-8">{t('Välkommen till IRON', 'Welcome to IRON')}</h2>
@@ -69,12 +69,12 @@ export default function Home() {
             <Button size="sm" onClick={() => nav('/onboarding')}>{t('Anpassa IRON', 'Personalise')}</Button>
             <Button size="sm" variant="secondary" onClick={() => nav('/auth')}>{t('Logga in', 'Sign in')}</Button>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* Dagens pass */}
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="relative mt-4 overflow-hidden rounded-[28px] min-h-[230px] shadow-soft">
-        <img src={unsplash(hero, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="relative mt-4 overflow-hidden rounded-[28px] min-h-[230px] shadow-soft bg-zinc-900">
+        <img src={unsplash(hero, 900)} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover bg-zinc-900" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/10" />
         <div className="relative p-5 pt-16 text-white">
           <p className="text-xs font-bold uppercase tracking-widest text-accent-300">{s.active ? t('Pågår just nu', 'In progress') : t('Dagens pass', "Today's workout")}</p>
@@ -87,7 +87,7 @@ export default function Home() {
             {!s.active && <Button size="lg" variant="secondary" className="!bg-white/15 !text-white backdrop-blur" aria-label={t('Tomt pass', 'Empty workout')} icon={<Plus size={20} />} onClick={() => start(null)}>{t('Tomt', 'Empty')}</Button>}
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Stats */}
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -124,7 +124,7 @@ export default function Home() {
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-muted">{t('Protein & kalorier', 'Protein & calories')}</p>
             <p className="mt-0.5 text-xl font-extrabold tabular-nums">{kcal.toLocaleString('sv-SE')} <span className="text-sm text-muted font-semibold">/ {tg.kcal.toLocaleString('sv-SE')} kcal</span></p>
-            <div className="mt-2 h-2 rounded-full bg-fg/10 overflow-hidden"><motion.div className="h-full rounded-full bg-gradient-to-r from-accent-300 to-accent" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (kcal / tg.kcal) * 100)}%` }} transition={{ duration: 1 }} /></div>
+            <div className="mt-2 h-2 rounded-full bg-fg/10 overflow-hidden"><motion.div className="h-full rounded-full bg-gradient-to-r from-accent-300 to-accent" initial={false} animate={{ width: `${Math.min(100, (kcal / tg.kcal) * 100)}%` }} /></div>
             <button onClick={() => { tick(); toggleSupplement('creatine'); if (!today?.supplements.creatine) toast(t('Kreatin avbockat 💪', 'Creatine checked 💪')); }}
               className={cn('mt-3 inline-flex items-center gap-2 h-10 px-3 rounded-xl text-sm font-semibold transition-colors', today?.supplements.creatine ? 'bg-emerald-500/15 text-emerald-500' : 'bg-fg/[0.07]')}>
               <span className={cn('h-5 w-5 rounded-full grid place-items-center border-2', today?.supplements.creatine ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-fg/30')}>{today?.supplements.creatine && <Check size={12} strokeWidth={3} />}</span>
@@ -141,13 +141,13 @@ export default function Home() {
             {prs.map((p, i) => {
               const ex = getExercise(p.exerciseId, s.customExercises);
               return (
-                <motion.button key={i} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} onClick={() => nav('/exercise/' + p.exerciseId)}
+                <button key={i} onClick={() => nav('/exercise/' + p.exerciseId)}
                   className="snap-start glass rounded-3xl p-4 w-[160px] shrink-0 text-left">
                   <div className="h-9 w-9 rounded-xl bg-amber-400/15 text-amber-400 grid place-items-center"><Trophy size={18} /></div>
                   <p className="mt-3 text-sm font-semibold line-clamp-1">{exName(ex, lang).replace(/ \(.*\)/, '')}</p>
                   <p className="text-2xl font-black tabular-nums tracking-tight">{p.kind === 'reps' ? `${p.value} reps` : fmtW(p.kind === 'weight' ? p.value : p.set.w, unit)}</p>
                   <p className="text-xs text-muted">{p.kind === 'e1rm' ? `× ${p.set.r} · 1RM ${fmtW(p.value, unit, false)}` : p.kind === 'weight' ? `× ${p.set.r} reps` : t('kroppsvikt', 'bodyweight')} · {relTime(p.date, lang)}</p>
-                </motion.button>
+                </button>
               );
             })}
           </div>
@@ -188,11 +188,11 @@ export default function Home() {
         <Card onClick={() => nav('/social?tab=challenges')} className="!p-4"><Trophy className="text-amber-400" size={20} /><p className="mt-2 font-bold">{t('Utmaningar', 'Challenges')}</p><p className="text-xs text-muted">{t('Veckans mål & topplista', 'Weekly goals & leaderboard')}</p></Card>
       </div>
 
-      <motion.figure initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-7 rounded-3xl p-5 bg-gradient-to-br from-fg/[0.06] to-transparent border border-line">
+      <figure className="mt-7 rounded-3xl p-5 bg-gradient-to-br from-fg/[0.06] to-transparent border border-line">
         <Quote className="text-accent" size={22} />
         <blockquote className="mt-2 text-lg font-bold leading-snug">{quote[lang]}</blockquote>
         <figcaption className="mt-2 text-xs font-semibold text-muted uppercase tracking-wider">{t('Dagens citat', 'Quote of the day')}</figcaption>
-      </motion.figure>
+      </figure>
     </PullToRefresh>
   );
 }
@@ -206,8 +206,8 @@ function Sparkline({ values }: { values: number[] }) {
   return (
     <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden>
       <defs><linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FF5A1F" stopOpacity="0.35" /><stop offset="100%" stopColor="#FF5A1F" stopOpacity="0" /></linearGradient></defs>
-      <motion.path d={area} fill="url(#sparkFill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.3 }} />
-      <motion.path d={line} fill="none" stroke="#FF5A1F" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: 'easeOut' }} />
+      <path d={area} fill="url(#sparkFill)" />
+      <path d={line} fill="none" stroke="#FF5A1F" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

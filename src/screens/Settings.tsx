@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Globe, Moon, Ruler, Timer, Trash2, RotateCcw, Volume2, Vibrate, Bell, Sparkles, Cloud, Info, Sun } from 'lucide-react';
+import { ChevronRight, Download, Globe, Moon, Ruler, Timer, Trash2, RotateCcw, Volume2, Vibrate, Bell, Lock, Sparkles, Cloud, Info, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -39,6 +39,19 @@ export default function Settings() {
           <Row icon={<Bell size={18} />} label={t('Notiser', 'Notifications')} onClick={() => nav('/notifications')}><ChevronRight size={18} className="text-muted" /></Row>
         </Group>
       </Section>
+      <Section title={t('Integritet', 'Privacy')}>
+        <Group>
+          <Row icon={s.profile.isPrivate ? <Lock size={18} /> : <Globe size={18} />} label={s.profile.isPrivate ? t('Privat konto', 'Private account') : t('Publikt konto', 'Public account')}>
+            <Toggle label={t('Privat konto', 'Private account')} checked={!!s.profile.isPrivate} onChange={(v) => { A.setAccountPrivate(v); toast(v ? t('Kontot är nu privat', 'Account is now private') : t('Kontot är nu publikt', 'Account is now public')); }} />
+          </Row>
+        </Group>
+        <p className="mt-2 px-1 text-xs text-muted leading-relaxed">
+          {s.profile.isPrivate
+            ? t('Privat konto: bara ömsesidiga vänner kan se din profil, dina pass och dina inlägg. Nya inlägg blir Bara vänner som standard.', 'Private account: only mutual friends can see your profile, workouts and posts. New posts default to Friends only.')
+            : t('Publikt konto: alla kan se din profil och dina publika inlägg. Inlägg märkta Bara vänner syns bara för ömsesidiga vänner.', 'Public account: anyone can see your profile and public posts. Posts marked Friends only are visible only to mutual friends.')}
+        </p>
+      </Section>
+
       <Section title={t('Konto & data', 'Account & data')}>
         <Group>
           <Row icon={<Sparkles size={18} />} label="IRON Pro" onClick={() => nav('/paywall')}><span className={cn('text-sm font-bold', s.pro.active ? 'text-accent' : 'text-muted')}>{s.pro.active ? t('Aktiv', 'Active') : t('Uppgradera', 'Upgrade')}</span></Row>

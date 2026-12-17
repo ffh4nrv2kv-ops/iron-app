@@ -289,3 +289,14 @@ export function exportCSV(): string {
   })));
   return '\uFEFF' + rows.map((r) => r.map((c) => (/[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
 }
+
+/* ---------------- Flöde ---------------- */
+export function addFeedPost(p: { title: string; durationMin: number; volume: number; prs: number; exercises: string[]; image?: string; caption?: string; visibility: 'public' | 'friends'; workoutId?: string }) {
+  const post = { id: uid(), userId: 'me', date: Date.now(), likes: [] as string[], comments: [], ...p };
+  mut((s) => ({ ...s, feed: [post, ...s.feed] }));
+  enqueue('workouts', 'upsert', { id: post.id, shared: true, visibility: p.visibility });
+}
+export function setAccountPrivate(isPrivate: boolean) {
+  mut((s) => ({ ...s, profile: { ...s.profile, isPrivate } }));
+  enqueue('profiles', 'upsert', { is_private: isPrivate });
+}

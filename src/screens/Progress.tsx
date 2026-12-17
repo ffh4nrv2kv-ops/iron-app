@@ -160,7 +160,7 @@ function CalendarHeatmap() {
               const day = start + (w * 7 + d) * DAY;
               const v = days.get(day) || 0;
               const future = day > Date.now();
-              return <motion.div key={d} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: (w * 7 + d) * 0.003 }}
+              return <motion.div key={d} initial={false} animate={{ opacity: 1, scale: 1 }}
                 title={`${fmtDate(day, lang)}${v ? ' · ' + Math.round(v).toLocaleString('sv-SE') + ' kg' : ''}`}
                 className={cn('h-[14px] rounded-[4px]', future ? 'bg-transparent' : v ? '' : 'bg-fg/[0.07]')} style={v ? { background: `rgba(255,90,31,${0.35 + (v / max) * 0.65})` } : undefined} />;
             })}
@@ -203,7 +203,7 @@ function PRBoard() {
           const ex = getExercise(r.id, s.customExercises);
           const isOpen = open === r.id;
           return (
-            <motion.div key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} className="glass rounded-3xl overflow-hidden">
+            <div key={r.id} className="glass rounded-3xl overflow-hidden">
               <button className="w-full flex items-center gap-3 p-4 text-left" onClick={() => setOpen(isOpen ? null : r.id)} aria-expanded={isOpen}>
                 <div className={cn('h-11 w-11 rounded-2xl grid place-items-center shrink-0', i < 3 ? 'bg-amber-400/15 text-amber-400' : 'bg-fg/[0.06] text-muted')}><Trophy size={20} /></div>
                 <div className="flex-1 min-w-0">
@@ -232,7 +232,7 @@ function PRBoard() {
                   <Button variant="secondary" size="sm" className="mt-3" onClick={() => nav('/exercise/' + r.id)}>{t('Visa övning', 'View exercise')} <ChevronRight size={15} /></Button>
                 </div>
               )}
-            </motion.div>
+            </div>
           );
         })}
       </div>

@@ -136,7 +136,7 @@ export function Ring({ value, size = 120, stroke = 12, children, color = 'url(#r
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
+          strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - v) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
     </div>
@@ -145,9 +145,10 @@ export function Ring({ value, size = 120, stroke = 12, children, color = 'url(#r
 
 /* ---------- Animated counter ---------- */
 export function Counter({ value, decimals = 0, className, suffix = '' }: { value: number; decimals?: number; className?: string; suffix?: string }) {
-  const mv = useMotionValue(0);
+  // Starta på rätt värde direkt, så siffror inte räknar upp från 0 varje gång en flik visas.
+  const mv = useMotionValue(value);
   const text = useTransform(mv, (v) => v.toLocaleString('sv-SE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix);
-  useEffect(() => { const c = animate(mv, value, { duration: 1.1, ease: [0.22, 1, 0.36, 1] }); return c.stop; }, [value, mv]);
+  useEffect(() => { const c = animate(mv, value, { duration: 0.6, ease: [0.22, 1, 0.36, 1] }); return c.stop; }, [value, mv]);
   return <motion.span className={cn('tabular-nums', className)}>{text}</motion.span>;
 }
 

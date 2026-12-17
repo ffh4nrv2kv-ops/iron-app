@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { Trophy, Clock, Dumbbell, Layers, Share2, Download, Copy, Home } from 'lucide-react';
+import { Trophy, Clock, Dumbbell, Layers, Share2, Download, Copy, Home, ImagePlus } from 'lucide-react';
+import { PostComposer } from '../components/PostComposer';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
 import { useT, exName, muscleName } from '../lib/i18n';
@@ -15,6 +16,7 @@ export default function Finish({ id }: { id: string }) {
   const unit = s.settings.unit;
   const w = s.workouts.find((x) => x.id === id);
   const [fire, setFire] = useState(0);
+  const [postOpen, setPostOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const prs = useMemo(() => (w ? prsInWorkout(finished(s.workouts).filter((x) => x.startedAt < w.startedAt), w) : []), [s.workouts, w]);
   useEffect(() => { const tm = setTimeout(() => setFire(1), 300); return () => clearTimeout(tm); }, []);
@@ -115,7 +117,10 @@ export default function Finish({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <Button className="mt-5" block size="lg" icon={<ImagePlus size={20} />} onClick={() => setPostOpen(true)}>{t('Dela i flödet', 'Share to feed')}</Button>
+      <PostComposer open={postOpen} onClose={() => setPostOpen(false)} workoutId={w.id} />
+
+      <div className="mt-3 grid grid-cols-3 gap-2">
         <Button variant="secondary" icon={<Share2 size={18} />} onClick={share}>{t('Dela', 'Share')}</Button>
         <Button variant="secondary" icon={<Download size={18} />} onClick={async () => { const b = await drawCard(); if (b) { downloadFile(`iron-${w.name.toLowerCase().replace(/\s+/g, '-')}.png`, b); toast(t('Bild sparad', 'Image saved')); } }}>{t('Spara', 'Save')}</Button>
         <Button variant="secondary" icon={<Copy size={18} />} onClick={async () => { try { await navigator.clipboard.writeText(summaryText()); toast(t('Kopierat', 'Copied')); } catch { toast(t('Kunde inte kopiera', 'Could not copy'), 'err'); } }}>{t('Kopiera', 'Copy')}</Button>

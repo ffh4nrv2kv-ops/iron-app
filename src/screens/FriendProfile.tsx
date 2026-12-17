@@ -6,7 +6,8 @@ import { useT, exName } from '../lib/i18n';
 import { back, nav } from '../lib/router';
 import { Avatar, Empty, Header, Segmented } from '../components/ui';
 import { cn, fmtDate, fmtVol, fmtW, getExercise, relTime } from '../lib/utils';
-import { isMutual, relation, relationLabel } from '../lib/social';
+import { isMutual, postVisibility, relation, relationLabel } from '../lib/social';
+import { FeedCard } from './Social';
 import { CommentsSheet, FollowButton } from './Social';
 import * as A from '../lib/actions';
 import type { FeedPost } from '../lib/types';
@@ -33,7 +34,9 @@ export default function FriendProfile({ id }: { id: string }) {
   const f = s.friends.find((x) => x.id === id);
   const [tab, setTab] = useState<'posts' | 'workouts'>('posts');
   const [comments, setComments] = useState<FeedPost | null>(null);
-  const posts = useMemo(() => s.feed.filter((p) => p.userId === id).sort((a, b) => b.date - a.date), [s.feed, id]);
+  const friendRef = s.friends.find((x) => x.id === id);
+  const locked = !!friendRef?.isPrivate && !(friendRef && isMutual(friendRef));
+  const posts = useMemo(() => s.feed.filter((p) => p.userId === id && (mutualOf(s.friends, id) || postVisibility(p) === 'public')).sort((a, b) => b.date - a.date), [s.feed, s.friends, id]);
   const live = comments ? s.feed.find((p) => p.id === comments.id) || null : null;
   const user = (uid: string) => (uid === 'me' ? { name: s.profile.name || 'Du', avatar: s.profile.avatar } : s.friends.find((x) => x.id === uid) || { name: '?', avatar: '' });
 
@@ -53,6 +56,7 @@ export default function FriendProfile({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold leading-tight truncate">{f.name}</h2>
             <p className="text-sm text-muted">@{f.id} · {f.city}</p>
+            {f.isPrivate && <span className="mt-2 mr-1.5 inline-flex items-center gap-1 rounded-full bg-fg/[0.08] px-2.5 py-0.5 text-xs font-bold text-muted"><Lock size={12} />{t('Privat konto', 'Private account')}</span>}
             {rel !== 'none' && <span className={cn('mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold', statusTone)}>{rel === 'friends' && <Users size={12} />}{relationLabel(rel, lang)}</span>}
           </div>
         </div>
@@ -72,38 +76,20 @@ export default function FriendProfile({ id }: { id: string }) {
         </p>
       </section>
 
+      {locked ? (
+        <div className="mt-5 glass rounded-[28px] px-6 py-10 text-center">
+          <div className="mx-auto h-16 w-16 rounded-full border-2 border-fg/20 grid place-items-center"><Lock size={28} /></div>
+          <h3 className="mt-4 text-lg font-extrabold">{t('Det här kontot är privat', 'This account is private')}</h3>
+          <p className="mt-1 text-sm text-muted">{t('Det här kontot är privat — följ varandra för att se pass och inlägg', 'This account is private — follow each other to see workouts and posts')}</p>
+        </div>
+      ) : (
+      <>
       <Segmented className="mt-5" value={tab} onChange={setTab} options={[{ value: 'posts', label: `${t('Inlägg', 'Posts')} · ${posts.length}` }, { value: 'workouts', label: t('Senaste pass', 'Recent workouts') }]} />
 
       {tab === 'posts' && (
         <div className="mt-4 space-y-4">
           {posts.length === 0 && <Empty icon={<MessageCircle size={26} />} title={t('Inga inlägg än', 'No posts yet')} body={t('När personen delar ett pass dyker det upp här.', 'Shared workouts show up here.')} />}
-          {posts.map((p) => {
-            const liked = p.likes.includes('me');
-            return (
-              <motion.article key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-3xl overflow-hidden">
-                <div className="p-4 pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-extrabold">{p.title}</h3>
-                    {p.prs > 0 && <span className="shrink-0 rounded-full bg-amber-400/15 text-amber-500 px-2 py-1 text-xs font-bold inline-flex items-center gap-1"><Trophy size={12} />{p.prs} PR</span>}
-                  </div>
-                  <p className="text-xs text-muted">{relTime(p.date, lang)}</p>
-                  <div className="mt-2 flex gap-4 text-sm">
-                    <span><b className="tabular-nums">{p.durationMin}</b> <span className="text-muted">min</span></span>
-                    <span><b className="tabular-nums">{fmtVol(p.volume, unit)}</b> <span className="text-muted">{t('volym', 'volume')}</span></span>
-                    <span><b>{p.exercises.length}</b> <span className="text-muted">{t('övningar', 'exercises')}</span></span>
-                  </div>
-                  <p className="mt-2 text-sm text-muted">{p.exercises.map((eid) => exName(getExercise(eid, s.customExercises), lang).replace(/ \(.*\)/, '')).join(' · ')}</p>
-                </div>
-                {p.image && <img src={p.image} alt="" loading="lazy" className="h-48 w-full object-cover" />}
-                <div className="flex items-center gap-1 p-2">
-                  <motion.button whileTap={{ scale: 0.85 }} onClick={() => A.toggleLike(p.id)} aria-pressed={liked} aria-label={t('Gilla', 'Like')} className={cn('flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold', liked ? 'text-accent' : 'text-muted')}>
-                    <Heart size={21} fill={liked ? 'currentColor' : 'none'} /><span className="tabular-nums">{p.likes.length}</span>
-                  </motion.button>
-                  <button onClick={() => setComments(p)} className="flex items-center gap-1.5 h-11 px-3 rounded-2xl font-semibold text-muted" aria-label={t('Kommentarer', 'Comments')}><MessageCircle size={21} /><span className="tabular-nums">{p.comments.length}</span></button>
-                </div>
-              </motion.article>
-            );
-          })}
+          {posts.map((p) => <FeedCard key={p.id} p={p} onComments={setComments} />)}
         </div>
       )}
 
@@ -150,7 +136,14 @@ export default function FriendProfile({ id }: { id: string }) {
           ))}
         </div>
       )}
+      </>
+      )}
       <CommentsSheet post={live} onClose={() => setComments(null)} />
     </div>
   );
+}
+
+function mutualOf(friends: { id: string; following: boolean; followsYou?: boolean }[], id: string) {
+  const f = friends.find((x) => x.id === id);
+  return !!f && f.following && !!f.followsYou;
 }

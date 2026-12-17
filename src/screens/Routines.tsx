@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Folder, FolderPlus, MoreHorizontal, Play, Plus, Sparkles, Copy, Pencil, Trash2, ChevronRight, Wand2, FolderInput } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../lib/store';
@@ -65,7 +64,7 @@ export default function Routines() {
                 {rs.length === 0 ? <p className="text-sm text-muted rounded-2xl border border-dashed border-line p-4 text-center">{t('Tom mapp – flytta hit en rutin via menyn.', 'Empty folder – move a routine here via its menu.')}</p> : (
                   <div className="space-y-3">
                     {rs.map((r, i) => (
-                      <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="glass rounded-3xl p-4">
+                      <div key={r.id} className="glass rounded-3xl p-4">
                         <div className="flex items-start gap-2">
                           <button className="flex-1 text-left min-w-0" onClick={() => nav('/routine/' + r.id)}>
                             <h3 className="text-lg font-extrabold">{r.name}</h3>
@@ -77,7 +76,7 @@ export default function Routines() {
                           <span className="text-xs font-semibold text-muted flex-1">{r.items.length} {t('övningar', 'exercises')} · {r.items.reduce((a, b) => a + b.sets, 0)} set · ~{Math.round(r.items.reduce((a, b) => a + b.sets * (45 + b.restSec), 0) / 60)} min</span>
                           <Button size="sm" icon={<Play size={15} fill="currentColor" />} disabled={!r.items.length} onClick={() => start(r)}>{t('Starta', 'Start')}</Button>
                         </div>
-                      </motion.div>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -100,9 +99,9 @@ export default function Routines() {
             </div>
           </Card>
           {PROGRAMS.map((p, i) => (
-            <motion.button key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} onClick={() => nav('/program/' + p.id)}
+            <button key={p.id} onClick={() => nav('/program/' + p.id)}
               className="relative block w-full overflow-hidden rounded-[26px] h-44 text-left shadow-soft">
-              <img src={unsplash(p.image, 800)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={unsplash(p.image, 800)} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover bg-zinc-900" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent" />
               <div className="absolute bottom-0 p-5 text-white">
                 <div className="flex gap-1.5 mb-1.5">
@@ -113,7 +112,7 @@ export default function Routines() {
                 <h3 className="text-2xl font-black">{lang === 'sv' ? p.sv : p.en}</h3>
                 <p className="text-sm text-white/75 line-clamp-1">{lang === 'sv' ? p.descSv : p.descEn}</p>
               </div>
-            </motion.button>
+            </button>
           ))}
         </div>
       )}

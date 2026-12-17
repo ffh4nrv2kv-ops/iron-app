@@ -17,6 +17,7 @@ create table if not exists public.profiles (
   unit text default 'kg' check (unit in ('kg','lbs')),
   lang text default 'sv' check (lang in ('sv','en')),
   is_pro boolean default false,
+  is_private boolean not null default false, -- privat konto: bara ömsesidiga vänner ser profil, pass och inlägg
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -283,3 +284,30 @@ begin
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- ---------- Flöde: synlighet och bild per inlägg ----------
+-- Delade pass fungerar som inlägg i flödet.
+alter table public.workouts add column if not exists visibility text not null default 'public' check (visibility in ('public', 'friends'));
+alter table public.workouts add column if not exists photo_url text;
+alter table public.workouts add column if not exists caption text;
+
+-- Sant om båda följer varandra.
+create or replace function public.is_mutual(target uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.follows a where a.user_id = auth.uid() and a.following_id = target)
+     and exists (select 1 from public.follows b where b.user_id = target and b.following_id = auth.uid());
+$$;
+
+-- Läs delade pass/inlägg:
+--  ömsesidiga vänner ser alla delade inlägg,
+--  andra ser bara publika inlägg från konton som inte är privata.
+drop policy if exists "workouts_friends_read" on public.workouts;
+create policy "workouts_friends_read" on public.workouts for select using (
+  shared and (
+    public.is_mutual(user_id)
+    or (
+      visibility = 'public'
+      and not exists (select 1 from public.profiles pr where pr.user_id = workouts.user_id and pr.is_private)
+    )
+  )
+);
