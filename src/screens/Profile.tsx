@@ -35,7 +35,7 @@ export default function Profile() {
     { icon: <History size={18} />, label: t('Historik', 'History'), to: '/history', sub: `${fin.length} ${t('pass', 'workouts')}` },
     { icon: <Scale size={18} />, label: t('Kropp & progressbilder', 'Body & photos'), to: '/body' },
     { icon: <Utensils size={18} />, label: t('Kost & tillskott', 'Nutrition & supplements'), to: '/nutrition', sub: `${tg.protein} g protein` },
-    { icon: <Users size={18} />, label: t('Gemenskap', 'Community'), to: '/social', sub: `${s.friends.filter((f) => f.following).length} ${t('vänner', 'friends')}` },
+    { icon: <Users size={18} />, label: t('Gemenskap', 'Community'), to: '/social', sub: `${s.friends.filter((f) => f.following && f.followsYou).length} ${t('vänner', 'friends')}` },
     { icon: <Award size={18} />, label: t('Märken & utmaningar', 'Badges & challenges'), to: '/social?tab=badges', sub: `${badges.filter((b) => b.got).length}/${badges.length}` },
     { icon: <Bell size={18} />, label: t('Notiser', 'Notifications'), to: '/notifications' },
     { icon: <Wand2 size={18} />, label: t('Anpassa IRON (onboarding)', 'Personalise IRON (onboarding)'), to: '/onboarding' },

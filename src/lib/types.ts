@@ -45,7 +45,7 @@ export interface BodyEntry { id: string; date: string; weight?: number; bodyFat?
 export interface Photo { id: string; date: string; dataUrl: string; pose: 'front' | 'side' | 'back' }
 export interface FoodEntry { id: string; name: string; kcal: number; protein: number; time: number }
 export interface NutritionDay { date: string; entries: FoodEntry[]; supplements: Record<string, boolean> }
-export interface Friend { id: string; name: string; avatar: string; city: string; following: boolean; streak: number; volumeWeek: number; workoutsWeek: number; bio: string }
+export interface Friend { id: string; name: string; avatar: string; city: string; following: boolean; followsYou?: boolean; streak: number; volumeWeek: number; workoutsWeek: number; bio: string }
 export interface Comment { id: string; userId: string; text: string; date: number }
 export interface FeedPost {
   id: string; userId: string; title: string; date: number; durationMin: number; volume: number; prs: number;

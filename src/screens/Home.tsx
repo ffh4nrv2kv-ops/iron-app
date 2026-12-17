@@ -172,7 +172,7 @@ export default function Home() {
       {/* Socialt */}
       {latestPost && friend && (
         <Section title={t('Vänner', 'Friends')} action={<button className="text-sm font-semibold text-accent" onClick={() => nav('/social')}>{t('Flödet', 'Feed')}</button>}>
-          <Card onClick={() => nav('/social')} className="flex items-center gap-3">
+          <Card onClick={() => nav('/friend/' + friend.id)} className="flex items-center gap-3">
             <Avatar src={friend.avatar} name={friend.name} size={46} />
             <div className="flex-1 min-w-0">
               <p className="text-sm"><b>{friend.name.split(' ')[0]}</b> <span className="text-muted">{t('loggade', 'logged')}</span> <b>{latestPost.title}</b></p>

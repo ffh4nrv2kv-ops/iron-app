@@ -8,6 +8,8 @@ import { Avatar, Button, Card, Empty, Header, Input, Segmented, Sheet, toast } f
 import { allPRs, cn, finished, fmtVol, getExercise, relTime, startOfWeek, streakDays, workoutVolume, exerciseHistory, fmtBig, toUnit } from '../lib/utils';
 import * as A from '../lib/actions';
 import type { AppState, FeedPost } from '../lib/types';
+import { followButtonLabel, relation, relationLabel } from '../lib/social';
+import { nav } from '../lib/router';
 
 type Tab = 'feed' | 'leaderboard' | 'challenges' | 'badges' | 'friends';
 
@@ -57,8 +59,10 @@ function Feed() {
         return (
           <motion.article key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.04 }} className="glass rounded-3xl overflow-hidden">
             <div className="flex items-center gap-3 p-4 pb-3">
-              <Avatar src={u.avatar} name={u.name} size={42} />
-              <div className="flex-1 min-w-0"><p className="font-bold truncate">{u.name}</p><p className="text-xs text-muted">{relTime(p.date, s.settings.lang)}</p></div>
+              <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => p.userId !== 'me' && nav('/friend/' + p.userId)} aria-label={u.name}>
+                <Avatar src={u.avatar} name={u.name} size={42} />
+                <div className="flex-1 min-w-0"><p className="font-bold truncate">{u.name}</p><p className="text-xs text-muted">{relTime(p.date, s.settings.lang)}</p></div>
+              </button>
               {p.prs > 0 && <span className="rounded-full bg-amber-400/15 text-amber-500 px-2 py-1 text-xs font-bold inline-flex items-center gap-1"><Trophy size={12} />{p.prs} PR</span>}
             </div>
             <div className="px-4">
@@ -87,7 +91,7 @@ function Feed() {
   );
 }
 
-function CommentsSheet({ post, onClose }: { post: FeedPost | null; onClose: () => void }) {
+export function CommentsSheet({ post, onClose }: { post: FeedPost | null; onClose: () => void }) {
   const s = useApp();
   const t = useT();
   const user = useUser();
@@ -140,7 +144,8 @@ function Leaderboard() {
       <div className="mt-3 space-y-2">
         {rows.map((r, i) => (
           <motion.div key={r.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}
-            className={cn('flex items-center gap-3 rounded-3xl p-3 pr-4', r.id === 'me' ? 'bg-accent/12 ring-1 ring-accent/40' : 'glass')}>
+            onClick={() => r.id !== 'me' && nav('/friend/' + r.id)} role={r.id === 'me' ? undefined : 'button'}
+            className={cn('flex items-center gap-3 rounded-3xl p-3 pr-4', r.id === 'me' ? 'bg-accent/12 ring-1 ring-accent/40' : 'glass cursor-pointer')}>
             <span className={cn('w-8 text-center text-lg font-black', i === 0 ? 'text-amber-400' : i === 1 ? 'text-zinc-300' : i === 2 ? 'text-orange-400' : 'text-muted')}>{i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
             <Avatar src={r.avatar} name={r.name} size={42} />
             <p className="flex-1 font-bold truncate">{r.name}{r.id === 'me' && <span className="text-accent"> · {t('du', 'you')}</span>}</p>
@@ -263,20 +268,27 @@ function Friends() {
   return (
     <div className="mt-4">
       <Input placeholder={t('Sök vänner…', 'Search friends…')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Sök vänner', 'Search friends')} />
-      {(['following', 'suggested'] as const).map((grp) => {
-        const items = list.filter((f) => (grp === 'following' ? f.following : !f.following));
+      {(['friends', 'following', 'suggested'] as const).map((grp) => {
+        const items = list.filter((f) => {
+          const r = relation(f);
+          return grp === 'friends' ? r === 'friends' : grp === 'following' ? r === 'following' : r === 'followsYou' || r === 'none';
+        });
         if (!items.length) return null;
         return (
           <section key={grp} className="mt-5">
-            <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted">{grp === 'following' ? t('Följer', 'Following') : t('Förslag', 'Suggested')} · {items.length}</h3>
+            <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted">{grp === 'friends' ? t('Vänner', 'Friends') : grp === 'following' ? t('Följer', 'Following') : t('Förslag', 'Suggested')} · {items.length}</h3>
             <div className="space-y-2">
               {items.map((f) => (
                 <div key={f.id} className="glass rounded-3xl p-3 flex items-center gap-3">
-                  <Avatar src={f.avatar} name={f.name} size={48} />
-                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{f.name}</p><p className="text-xs text-muted truncate">{f.city} · {f.bio}</p><p className="text-xs text-accent font-semibold">🔥 {f.streak} {t('dagar', 'days')}</p></div>
-                  <Button size="sm" variant={f.following ? 'secondary' : 'primary'} icon={f.following ? <UserCheck size={15} /> : <UserPlus size={15} />} onClick={() => { A.toggleFollow(f.id); toast(f.following ? t(`Slutade följa ${f.name.split(' ')[0]}`, `Unfollowed ${f.name.split(' ')[0]}`) : t(`Du följer nu ${f.name.split(' ')[0]}`, `Now following ${f.name.split(' ')[0]}`), f.following ? 'info' : 'ok'); }}>
-                    {f.following ? t('Följer', 'Following') : t('Följ', 'Follow')}
-                  </Button>
+                  <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => nav('/friend/' + f.id)}>
+                    <Avatar src={f.avatar} name={f.name} size={48} />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold truncate flex items-center gap-1.5">{f.name}{relation(f) === 'friends' && <span className="shrink-0 rounded-full bg-emerald-500/15 text-emerald-500 px-1.5 text-[10px] font-bold">{t('Vänner', 'Friends')}</span>}</p>
+                      <p className="text-xs text-muted truncate">{f.city} · {f.bio}</p>
+                      <p className="text-xs font-semibold"><span className="text-accent">🔥 {f.streak} {t('dagar', 'days')}</span>{relation(f) === 'followsYou' && <span className="ml-2 rounded-full bg-fg/[0.08] px-1.5 text-[10px] text-muted">{relationLabel('followsYou', s.settings.lang)}</span>}</p>
+                    </div>
+                  </button>
+                  <FollowButton id={f.id} />
                 </div>
               ))}
             </div>
@@ -292,5 +304,30 @@ function Friends() {
         }}>{t('Dela inbjudan', 'Share invite')}</Button>
       </Card>
     </div>
+  );
+}
+
+export function FollowButton({ id, size = 'sm', block }: { id: string; size?: 'sm' | 'md' | 'lg'; block?: boolean }) {
+  const s = useApp();
+  const t = useT();
+  const f = s.friends.find((x) => x.id === id);
+  if (!f) return null;
+  const r = relation(f);
+  const lang = s.settings.lang;
+  const label = followButtonLabel(r, lang);
+  const primary = r === 'none' || r === 'followsYou';
+  return (
+    <Button size={size} block={block} variant={primary ? 'primary' : 'secondary'} aria-label={(f.following ? t('Sluta följa', 'Unfollow') : label) + ' ' + f.name}
+      icon={f.following ? <UserCheck size={15} /> : <UserPlus size={15} />}
+      onClick={(e) => {
+        e.stopPropagation();
+        A.toggleFollow(f.id);
+        const first = f.name.split(' ')[0];
+        if (f.following) toast(t(`Slutade följa ${first}`, `Unfollowed ${first}`), 'info');
+        else if (f.followsYou) toast(t(`Ni är nu vänner med ${first} 🤝`, `You and ${first} are now friends 🤝`));
+        else toast(t(`Du följer nu ${first}`, `Now following ${first}`));
+      }}>
+      {label}
+    </Button>
   );
 }

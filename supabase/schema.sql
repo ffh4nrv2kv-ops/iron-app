@@ -31,6 +31,14 @@ create table if not exists public.follows (
 );
 create index if not exists follows_following_idx on public.follows(following_id);
 
+-- Ömsesidiga vänner (som TikTok/Instagram): båda följer varandra.
+-- following  = jag följer dem, follows_you = de följer mig.
+-- Vänner först när following och follows_you båda är sanna.
+create or replace view public.mutual_friends as
+  select a.user_id, a.following_id as friend_id
+  from public.follows a
+  join public.follows b on b.user_id = a.following_id and b.following_id = a.user_id;
+
 -- Hjälpfunktion: följer auth.uid() användaren?
 create or replace function public.is_following(target uuid)
 returns boolean language sql stable security definer set search_path = public as $$

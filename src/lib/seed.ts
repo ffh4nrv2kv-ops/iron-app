@@ -105,12 +105,12 @@ export function createDemoState(): AppState {
   }
 
   const friends: Friend[] = [
-    { id: 'elin', name: 'Elin Johansson', avatar: AVATARS.elin, city: 'Göteborg', following: true, streak: 31, volumeWeek: 38450, workoutsWeek: 4, bio: 'Powerlifter · 120 kg marklyft-mål 🏋️‍♀️' },
-    { id: 'oskar', name: 'Oskar Lindqvist', avatar: AVATARS.oskar, city: 'Malmö', following: true, streak: 12, volumeWeek: 45210, workoutsWeek: 5, bio: 'PPL-nörd. Kaffe före knäböj.' },
-    { id: 'amira', name: 'Amira Haddad', avatar: AVATARS.amira, city: 'Uppsala', following: true, streak: 9, volumeWeek: 21780, workoutsWeek: 3, bio: 'Hybridträning – löpning & styrka' },
-    { id: 'viktor', name: 'Viktor Berg', avatar: AVATARS.viktor, city: 'Stockholm', following: false, streak: 4, volumeWeek: 29900, workoutsWeek: 3, bio: 'Tillbaka efter skada, en rep i taget.' },
-    { id: 'sara', name: 'Sara Nilsson', avatar: AVATARS.sara, city: 'Västerås', following: false, streak: 18, volumeWeek: 26400, workoutsWeek: 4, bio: 'Glutes & good vibes' },
-    { id: 'johan', name: 'Johan Ek', avatar: AVATARS.johan, city: 'Umeå', following: false, streak: 2, volumeWeek: 15200, workoutsWeek: 2, bio: 'Nybörjare – peppa mig!' },
+    { id: 'elin', name: 'Elin Johansson', avatar: AVATARS.elin, city: 'Göteborg', following: true, followsYou: true, streak: 31, volumeWeek: 38450, workoutsWeek: 4, bio: 'Powerlifter · 120 kg marklyft-mål 🏋️‍♀️' },
+    { id: 'oskar', name: 'Oskar Lindqvist', avatar: AVATARS.oskar, city: 'Malmö', following: true, followsYou: true, streak: 12, volumeWeek: 45210, workoutsWeek: 5, bio: 'PPL-nörd. Kaffe före knäböj.' },
+    { id: 'amira', name: 'Amira Haddad', avatar: AVATARS.amira, city: 'Uppsala', following: false, followsYou: true, streak: 9, volumeWeek: 21780, workoutsWeek: 3, bio: 'Hybridträning – löpning & styrka' },
+    { id: 'viktor', name: 'Viktor Berg', avatar: AVATARS.viktor, city: 'Stockholm', following: true, followsYou: false, streak: 4, volumeWeek: 29900, workoutsWeek: 3, bio: 'Tillbaka efter skada, en rep i taget.' },
+    { id: 'sara', name: 'Sara Nilsson', avatar: AVATARS.sara, city: 'Västerås', following: false, followsYou: false, streak: 18, volumeWeek: 26400, workoutsWeek: 4, bio: 'Glutes & good vibes' },
+    { id: 'johan', name: 'Johan Ek', avatar: AVATARS.johan, city: 'Umeå', following: false, followsYou: false, streak: 2, volumeWeek: 15200, workoutsWeek: 2, bio: 'Nybörjare – peppa mig!' },
   ];
   const h = 3600000;
   const now = Date.now();
@@ -121,6 +121,9 @@ export function createDemoState(): AppState {
     { id: uid(), userId: 'oskar', title: 'Ben – knäböjsdag', date: now - 50 * h, durationMin: 71, volume: 14380, prs: 1, exercises: ['squat_b', 'leg-press_m', 'lying-leg-curl_m', 'standing-calf-raise_m'], likes: ['amira', 'me'], comments: [{ id: uid(), userId: 'amira', text: 'Hur många set körde du på benpressen?', date: now - 49 * h }, { id: uid(), userId: 'oskar', text: '4 × 12, sista till failure 😅', date: now - 48 * h }] },
     { id: uid(), userId: 'elin', title: 'Överkropp – volym', date: now - 74 * h, durationMin: 59, volume: 7650, prs: 0, exercises: ['bench-press_d', 'lat-pulldown_c', 'seated-cable-row_c', 'face-pull_c'], likes: ['oskar'], comments: [] },
     { id: uid(), userId: 'amira', title: 'Pull & core', date: now - 98 * h, durationMin: 55, volume: 5980, prs: 1, exercises: ['pull-up_w', 'bent-over-row_d', 'hanging-leg-raise_w', 'plank_w'], likes: ['oskar', 'elin', 'me'], comments: [{ id: uid(), userId: 'elin', text: 'Första strikta pull-upen?! 👏', date: now - 96 * h }] },
+    { id: uid(), userId: 'viktor', title: 'Rehab & överkropp', date: now - 30 * h, durationMin: 48, volume: 5240, prs: 0, exercises: ['bench-press_d', 'lat-pulldown_c', 'lateral-raise_d'], likes: ['elin'], comments: [] },
+    { id: uid(), userId: 'sara', title: 'Säte & ben', date: now - 44 * h, durationMin: 63, volume: 8960, prs: 1, exercises: ['hip-thrust_b', 'romanian-deadlift_b', 'leg-press_m'], likes: ['amira', 'johan'], comments: [{ id: uid(), userId: 'amira', text: 'Snygg teknik! 🔥', date: now - 43 * h }] },
+    { id: uid(), userId: 'johan', title: 'Första helkroppspasset', date: now - 70 * h, durationMin: 42, volume: 3120, prs: 1, exercises: ['goblet-squat_k', 'push-up_w', 'lat-pulldown_c'], likes: [], comments: [] },
   ];
 
   const routines: Routine[] = [

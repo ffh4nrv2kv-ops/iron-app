@@ -13,11 +13,27 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed && parsed.version === 1) return { ...createDemoDefaults(), ...parsed };
+      if (parsed && parsed.version === 1) return migrateSocial({ ...createDemoDefaults(), ...parsed } as AppState);
     }
   } catch { /* ignore */ }
   return createDemoState();
 }
+// Äldre sparad data saknar followsYou. Fyll i demovärden så att ömsesidiga vänner fungerar direkt.
+function migrateSocial(s: AppState): AppState {
+  if (!Array.isArray(s.friends) || s.friends.every((f) => typeof f.followsYou === 'boolean')) return s;
+  const demo = new Map(createDemoState().friends.map((f) => [f.id, f]));
+  return {
+    ...s,
+    friends: s.friends.map((f) => {
+      if (typeof f.followsYou === 'boolean') return f;
+      const d = demo.get(f.id);
+      // Amira följer dig i demon: gör henne till "Följer dig" om du inte redan ändrat något särskilt.
+      if (f.id === 'amira' && d) return { ...f, following: false, followsYou: true };
+      return { ...f, followsYou: d?.followsYou ?? false };
+    }),
+  };
+}
+
 function createDemoDefaults(): Partial<AppState> { return { exerciseRest: {}, challengesJoined: [], syncQueue: [] }; }
 
 function persist() {

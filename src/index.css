@@ -18,8 +18,10 @@ html.light {
   --muted: 100 100 112;
   color-scheme: light;
 }
-html { background: rgb(var(--bg)); -webkit-text-size-adjust: 100%; }
-body { @apply bg-bg text-fg font-sans antialiased; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; font-feature-settings: 'cv11', 'ss01'; }
+html, body, #root { background-color: rgb(var(--bg)); }
+html { -webkit-text-size-adjust: 100%; }
+#root { min-height: 100dvh; }
+body { @apply text-fg font-sans antialiased; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; font-feature-settings: 'cv11', 'ss01'; }
 * { border-color: rgb(var(--fg) / 0.08); }
 button, a, [role='button'] { touch-action: manipulation; }
 :focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; border-radius: 12px; }
@@ -44,6 +46,9 @@ input[type='number'] { -moz-appearance: textfield; }
   .no-scrollbar { scrollbar-width: none; }
   .text-gradient { background: linear-gradient(135deg, #FFB088, #FF5A1F 50%, #E23E0A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 }
+
+/* Eget kompositlager for den fasta flikraden sa att backdrop-filter inte flimrar vid flikbyte. */
+nav[aria-label] > div { transform: translateZ(0); }
 
 .skeleton {
   background: linear-gradient(90deg, rgb(var(--fg) / 0.05) 25%, rgb(var(--fg) / 0.1) 37%, rgb(var(--fg) / 0.05) 63%);

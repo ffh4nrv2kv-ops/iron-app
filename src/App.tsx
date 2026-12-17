@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Dumbbell, Home as HomeIcon, LineChart, ListChecks, User, Timer, ChevronUp } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useApp } from './lib/store';
@@ -7,13 +7,14 @@ import { ToastHost, Skeleton } from './components/ui';
 import { cn, fmtDuration } from './lib/utils';
 import { runReminders } from './lib/actions';
 import Home from './screens/Home';
+// De fem huvudflikarna laddas direkt, så ett flikbyte aldrig visar en laddningsvy.
+import Routines from './screens/Routines';
+import Exercises from './screens/Exercises';
+import Progress from './screens/Progress';
+import Profile from './screens/Profile';
 
 // Övriga skärmar laddas vid behov så att första laddningen blir snabb på mobil.
-const Routines = lazy(() => import('./screens/Routines'));
-const Exercises = lazy(() => import('./screens/Exercises'));
 const ExerciseDetail = lazy(() => import('./screens/ExerciseDetail'));
-const Progress = lazy(() => import('./screens/Progress'));
-const Profile = lazy(() => import('./screens/Profile'));
 const LiveWorkout = lazy(() => import('./screens/LiveWorkout'));
 const Finish = lazy(() => import('./screens/Finish'));
 const RoutineEditor = lazy(() => import('./screens/RoutineEditor'));
@@ -29,6 +30,7 @@ const Onboarding = lazy(() => import('./screens/Onboarding'));
 const Auth = lazy(() => import('./screens/Auth'));
 const History = lazy(() => import('./screens/History'));
 const WorkoutDetail = lazy(() => import('./screens/WorkoutDetail'));
+const FriendProfile = lazy(() => import('./screens/FriendProfile'));
 
 const TABS = [
   { path: '/', icon: HomeIcon, sv: 'Hem', en: 'Home' },
@@ -66,7 +68,7 @@ export default function App() {
   // Förladda övriga skärmar i bakgrunden när startsidan visats, så navigering känns direkt.
   useEffect(() => {
     const t = setTimeout(() => {
-      import('./screens/Routines'); import('./screens/Exercises'); import('./screens/Progress'); import('./screens/Profile'); import('./screens/LiveWorkout');
+      import('./screens/LiveWorkout');
     }, 2500);
     return () => clearTimeout(t);
   }, []);
@@ -91,20 +93,26 @@ export default function App() {
     case '/paywall': screen = <Paywall />; break;
     case '/onboarding': screen = <Onboarding />; break;
     case '/auth': screen = <Auth />; break;
+    case '/friend': screen = <FriendProfile id={param || ''} />; break;
     case '/history': screen = param ? <WorkoutDetail id={param} /> : <History />; break;
     default: screen = <Home />;
   }
   const full = FULLSCREEN.includes(root);
-  const tabRoot = { '/exercise': '/exercises', '/routine': '/routines', '/program': '/routines', '/generator': '/routines', '/body': '/progress', '/history': '/progress', '/nutrition': '/', '/social': '/', '/notifications': '/', '/settings': '/profile' }[root] || root;
+  const isTab = root === path.split('?')[0] && ['/', '/routines', '/exercises', '/progress', '/profile'].includes(root);
+  const tabRoot = { '/exercise': '/exercises', '/routine': '/routines', '/program': '/routines', '/generator': '/routines', '/body': '/progress', '/history': '/progress', '/nutrition': '/', '/social': '/', '/notifications': '/', '/settings': '/profile', '/friend': '/' }[root] || root;
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-lg relative">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.main key={path.split('?')[0]} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-          className={cn('px-4', full ? 'pb-safe' : 'pb-tab')}>
+      {isTab ? (
+        // Huvudflikar byts direkt, utan uttoning, så skärmen aldrig hinner bli tom.
+        <main key={root} className="px-4 pb-tab">
+          <Suspense fallback={null}>{screen}</Suspense>
+        </main>
+      ) : (
+        <main key={path.split('?')[0]} className={cn('px-4', full ? 'pb-safe' : 'pb-tab')}>
           <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
-        </motion.main>
-      </AnimatePresence>
+        </main>
+      )}
       {!full && s.active && <ActiveBar startedAt={s.active.startedAt} name={s.active.name} />}
       {!full && <TabBar current={tabRoot} lang={s.settings.lang} />}
       <ToastHost />
