@@ -336,10 +336,26 @@ drop policy if exists "workouts_own_insert" on public.workouts;
 drop policy if exists "workouts_own_update" on public.workouts;
 drop policy if exists "workouts_own_delete" on public.workouts;
 drop policy if exists "workouts_friends_read" on public.workouts;
+drop policy if exists "workouts_select" on public.workouts;
 
-create policy "workouts_own_select" on public.workouts
+create policy "workouts_select" on public.workouts
   for select to authenticated
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    or (
+      shared = true and (
+        public.is_mutual(user_id)
+        or (
+          visibility = 'public'
+          and not exists (
+            select 1 from public.profiles pr
+            where pr.user_id = workouts.user_id and pr.is_private = true
+          )
+        )
+      )
+    )
+  );
+
 create policy "workouts_own_insert" on public.workouts
   for insert to authenticated
   with check ((select auth.uid()) = user_id);
@@ -351,26 +367,8 @@ create policy "workouts_own_delete" on public.workouts
   for delete to authenticated
   using ((select auth.uid()) = user_id);
 
-create policy "workouts_friends_read" on public.workouts
-  for select to authenticated
-  using (
-    shared = true and (
-      public.is_mutual(user_id)
-      or (
-        visibility = 'public'
-        and not exists (
-          select 1 from public.profiles pr
-          where pr.user_id = workouts.user_id and pr.is_private = true
-        )
-      )
-    )
-  );
-
 -- Likes & kommentarer: läs på pass du får se, skriv/radera endast egna
 drop policy if exists "likes_read" on public.likes;
-drop policy if exists "likes_write" on public.likes;
-drop policy if exists "likes_delete" on public.likes;
-
 create policy "likes_read" on public.likes
   for select to authenticated
   using (
@@ -533,3 +531,12 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Säkerhet: handle_new_user är SECURITY DEFINER och ska bara köras av triggern, inte via REST RPC.
+revoke all on function public.handle_new_user() from public;
+revoke all on function public.handle_new_user() from anon;
+revoke all on function public.handle_new_user() from authenticated;
+
+-- Prestanda: täckande index för främmande nycklar som saknade index.
+create index if not exists comments_user_id_idx on public.comments(user_id);
+create index if not exists routines_folder_id_idx on public.routines(folder_id);
