@@ -8,7 +8,10 @@ const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '';
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const stripe = new Stripe(stripeSecret, { apiVersion: '2025-02-24.acacia' as Stripe.LatestApiVersion });
+// Initieras först när Stripe-hemligheterna finns, så funktionen kan deployas innan livebetalning slås på.
+const stripe = stripeSecret
+  ? new Stripe(stripeSecret, { apiVersion: '2025-02-24.acacia' as Stripe.LatestApiVersion })
+  : null;
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
 const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -81,8 +84,8 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 });
   }
-  if (!webhookSecret) {
-    return new Response('STRIPE_WEBHOOK_SECRET not configured', { status: 500 });
+  if (!webhookSecret || !stripe) {
+    return new Response('STRIPE_WEBHOOK_SECRET not configured', { status: 503 });
   }
 
   const signature = req.headers.get('Stripe-Signature');
@@ -93,7 +96,7 @@ Deno.serve(async (req) => {
   const body = await req.text();
   let event: Stripe.Event;
   try {
-    event = await stripe.webhooks.constructEventAsync(
+    event = await stripe!.webhooks.constructEventAsync(
       body,
       signature,
       webhookSecret,
@@ -126,7 +129,7 @@ Deno.serve(async (req) => {
         let currentPeriodEnd: string | null = null;
 
         if (subscriptionId && stripeSecret) {
-          const sub = await stripe.subscriptions.retrieve(subscriptionId);
+          const sub = await stripe!.subscriptions.retrieve(subscriptionId);
           plan = planFromSub(sub);
           status = sub.status;
           trialEndsAt = toIso(sub.trial_end);
