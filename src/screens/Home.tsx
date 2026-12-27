@@ -8,7 +8,7 @@ import { Avatar, Button, Card, Counter, Ring, Section, toast } from '../componen
 import { allPRs, finished, fmtW, fmtVol, getExercise, startOfWeek, streakDays, dateKey, unsplash, relTime, toUnit, fmtNum, cn, capFirst } from '../lib/utils';
 import { nextRoutine, targets, volumeTarget, weekVolume } from '../lib/plan';
 import { startWorkout, toggleSupplement } from '../lib/actions';
-import { flushQueue } from '../lib/sync';
+import { syncNow } from '../lib/sync';
 import { tick } from '../lib/audio';
 
 const HERO = ['1534438327276-14e5300c3a48', '1517836357463-d25dfeac3438', '1581009146145-b5ef050c2e1e', '1594737625785-a6cbdabd333c'];
@@ -46,7 +46,7 @@ export default function Home() {
   };
 
   return (
-    <PullToRefresh onRefresh={async () => { const r = await flushQueue(); toast(r.reason === 'offline' ? t('Offline – synkas senare', 'Offline – will sync later') : t('Allt är synkat', 'Everything is synced'), r.reason === 'offline' ? 'info' : 'ok'); }}>
+    <PullToRefresh onRefresh={async () => { const r = await syncNow(); toast(r.reason === 'offline' ? t('Offline – synkas senare', 'Offline – will sync later') : t('Allt är synkat', 'Everything is synced'), r.reason === 'offline' ? 'info' : 'ok'); }}>
       <header className="flex items-center gap-3 pt-safe-2 pb-2">
         <button onClick={() => nav('/profile')} aria-label={t('Profil', 'Profile')}><Avatar src={s.profile.avatar} name={s.profile.name || 'IRON'} size={44} /></button>
         <div className="flex-1 min-w-0">
@@ -59,7 +59,7 @@ export default function Home() {
         </button>
       </header>
 
-      {!s.welcomeDismissed && (
+      {!s.welcomeDismissed && s.auth.mode !== 'supabase' && (
         <div className="relative mt-3 rounded-3xl p-5 overflow-hidden bg-gradient-to-br from-accent/25 via-accent/10 to-transparent border border-accent/25">
           <button onClick={() => update({ welcomeDismissed: true })} className="absolute right-3 top-3 h-9 w-9 grid place-items-center rounded-xl bg-fg/10" aria-label={t('Stäng', 'Close')}><X size={16} /></button>
           <Sparkles className="text-accent" size={22} />

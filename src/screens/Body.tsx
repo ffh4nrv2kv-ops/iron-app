@@ -137,7 +137,7 @@ function Photos() {
     if (!f) return;
     if (!f.type.startsWith('image/')) { toast(t('Välj en bildfil', 'Choose an image file'), 'err'); return; }
     setBusy(true);
-    try { const url = await compressImage(f); A.addPhoto({ date: dateKey(), dataUrl: url, pose }); toast(t('Bild sparad', 'Photo saved')); }
+    try { const url = await compressImage(f); await A.addPhoto({ date: dateKey(), dataUrl: url, pose }); toast(t('Bild sparad', 'Photo saved')); }
     catch { toast(t('Kunde inte läsa bilden', 'Could not read image'), 'err'); }
     setBusy(false);
   };

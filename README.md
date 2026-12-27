@@ -9,14 +9,15 @@ IRON är en svensk gymtracker i App Store-klass: logga set på sekunder, följ s
 - **321 övningar** med svenska namn, muskelgrupper, utrustning, instruktioner, formtips och muskelkarta. Sök, filter, favoriter, egna övningar.
 - **Rutiner & mappar**, färdiga program (PPL, Över/Under, Helkropp, 5/3/1, Starting Strength, Hemmaträning) och en **smart programgenerator**.
 - **Framsteg**: grafer per övning (uppskattat 1RM, max vikt, volym), PR-tavla med historik, muskelkarta fram/bak, träningskalender, vecko- och månadsrapporter.
-- **Kropp**: vikt, fettprocent, mått och progressbilder med jämförelse sida vid sida.
+- **Kropp**: vikt, fettprocent, mått och privata progressbilder (Supabase Storage) med jämförelse sida vid sida.
 - **Kost lite**: kalori- och proteinmål efter mål, snabbloggning, proteinring, kreatin och tillskott med påminnelser.
-- **Gemenskap**: streaks, märken, veckoutmaningar, följ vänner, flöde med gilla & kommentarer, topplistor.
-- **Notiser**, **inställningar** (kg/lbs, standardvila, svenska/engelska, mörkt/ljust tema, CSV-export, radera konto) och **IRON Pro**-paywall med Stripe testläge.
-- Offline-först: allt sparas lokalt och köas för synk till Supabase.
+- **Gemenskap**: streaks, märken, veckoutmaningar, sök användare, ömsesidiga vänner (som TikTok/Instagram), privat/publikt konto, bildflöde med gilla & kommentarer, topplistor.
+- **GDPR & Juridik**: svensk integritetspolicy, användarvillkor, samtycke vid registrering/onboarding, CSV-export och full kontoradering via Edge Function (`delete-account`).
+- **IRON Pro**: Stripe Payment Links med `client_reference_id` + `stripe-webhook` Edge Function för automatisk Pro-synk.
+- **Offline-först**: allt sparas lokalt och köas för tvåvägssynk mot Supabase.
 
 ## Teknik
-React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion + Recharts + Lucide. Supabase (Auth, Postgres med RLS, Storage, Realtime). Service worker för offline.
+React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion + Recharts + Lucide. Supabase (Auth, Postgres med RLS, Storage, Edge Functions, Realtime). Service worker för offline.
 
 ## Kom igång lokalt
 ```bash
@@ -24,12 +25,37 @@ npm install
 npm run dev
 ```
 
-## Koppla Supabase (valfritt)
-1. Skapa ett projekt på supabase.com och kör `supabase/schema.sql` i SQL Editor.
-2. Aktivera e-post (magic link) och Google under Authentication → Providers. Lägg till `https://ffh4nrv2kv-ops.github.io/iron-app/` som Redirect URL.
-3. Lägg in `VITE_SUPABASE_URL` och `VITE_SUPABASE_ANON_KEY` som GitHub Actions-secrets (eller i `.env.local`). Utan nycklar körs appen i demoläge med lokal lagring.
+## Driftsättning av Supabase-backend
+1. Skapa ett Supabase-projekt (region `eu-north-1` rekommenderas för Sverige) och kör `supabase/schema.sql` i **SQL Editor**.
+2. Lägg till Redirect URL i **Authentication → URL Configuration**:
+   - `https://ffh4nrv2kv-ops.github.io/iron-app/`
+3. Deploya Edge Functions med Supabase CLI:
+   ```bash
+   supabase functions deploy delete-account
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+4. Lägg in GitHub Actions-hemligheter (använd **endast** publishable/anon key i frontend – aldrig `service_role`):
+   ```bash
+   gh secret set VITE_SUPABASE_URL
+   gh secret set VITE_SUPABASE_ANON_KEY
+   ```
 
-## Stripe (valfritt)
-Skapa Payment Links i Stripe (testläge) och lägg in `VITE_STRIPE_PAYMENT_LINK_MONTHLY` / `VITE_STRIPE_PAYMENT_LINK_YEARLY`. Utan dessa används den inbyggda testkassan (kort 4242 4242 4242 4242).
+## Koppla livebetalningar (Stripe)
+1. Skapa två Stripe Payment Links (månads- och årsplan) och sätt GitHub Actions-hemligheterna:
+   ```bash
+   gh secret set VITE_STRIPE_PAYMENT_LINK_MONTHLY
+   gh secret set VITE_STRIPE_PAYMENT_LINK_YEARLY
+   ```
+2. Skapa en webhook i Stripe Dashboard riktad mot `https://<PROJECT_REF>.supabase.co/functions/v1/stripe-webhook` för händelserna:
+   - `checkout.session.completed`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+3. Sätt Stripe-hemligheterna i Supabase Edge Functions:
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
 
-Bilder: Unsplash (gratis licens).
+## Koppla Google-inloggning (valfritt)
+1. Skapa OAuth 2.0 Client ID (Web application) i Google Cloud Console.
+2. Lägg till Authorized Redirect URI: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`.
+3. Klistra in Client ID och Client Secret under **Authentication → Providers → Google** i Supabase Dashboard.

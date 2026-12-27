@@ -44,7 +44,10 @@ export default function FriendProfile({ id }: { id: string }) {
 
   const rel = relation(f);
   const mutual = isMutual(f);
-  const friendsCount = Math.max(1, Math.round((FOLLOWERS[f.id] ?? 80) * 0.42));
+  const isCloud = s.auth.mode === 'supabase';
+  const friendsCount = isCloud ? (mutual ? 1 : 0) : Math.max(1, Math.round((FOLLOWERS[f.id] ?? 80) * 0.42));
+  const totalWorkouts = isCloud ? posts.length : (TOTALS[f.id] ?? posts.length);
+  const followersCount = isCloud ? (f.following ? 1 : 0) : (FOLLOWERS[f.id] ?? 80);
   const statusTone = rel === 'friends' ? 'bg-emerald-500/15 text-emerald-500' : rel === 'followsYou' ? 'bg-accent/15 text-accent' : 'bg-fg/[0.08] text-muted';
 
   return (
@@ -55,17 +58,16 @@ export default function FriendProfile({ id }: { id: string }) {
           <Avatar src={f.avatar} name={f.name} size={76} />
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold leading-tight truncate">{f.name}</h2>
-            <p className="text-sm text-muted">@{f.id} · {f.city}</p>
+            <p className="text-sm text-muted">@{f.username || f.id.slice(0, 8)}{f.city ? ` · ${f.city}` : ''}</p>
             {f.isPrivate && <span className="mt-2 mr-1.5 inline-flex items-center gap-1 rounded-full bg-fg/[0.08] px-2.5 py-0.5 text-xs font-bold text-muted"><Lock size={12} />{t('Privat konto', 'Private account')}</span>}
             {rel !== 'none' && <span className={cn('mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold', statusTone)}>{rel === 'friends' && <Users size={12} />}{relationLabel(rel, lang)}</span>}
           </div>
         </div>
         <p className="mt-3 text-sm">{f.bio}</p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[[t('Pass', 'Workouts'), TOTALS[f.id] ?? posts.length], ['Streak', f.streak], [mutual ? t('Vänner', 'Friends') : t('Följare', 'Followers')], mutual ? friendsCount : (FOLLOWERS[f.id] ?? 80)] .length && null}
-          <div className="rounded-2xl bg-fg/[0.05] py-2.5"><p className="text-lg font-black tabular-nums">{TOTALS[f.id] ?? posts.length}</p><p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('Pass', 'Workouts')}</p></div>
+          <div className="rounded-2xl bg-fg/[0.05] py-2.5"><p className="text-lg font-black tabular-nums">{totalWorkouts}</p><p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('Pass', 'Workouts')}</p></div>
           <div className="rounded-2xl bg-fg/[0.05] py-2.5"><p className="text-lg font-black tabular-nums">{f.streak}</p><p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Streak</p></div>
-          <div className="rounded-2xl bg-fg/[0.05] py-2.5"><p className="text-lg font-black tabular-nums">{mutual ? friendsCount : (FOLLOWERS[f.id] ?? 80)}</p><p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{mutual ? t('Vänner', 'Friends') : t('Följare', 'Followers')}</p></div>
+          <div className="rounded-2xl bg-fg/[0.05] py-2.5"><p className="text-lg font-black tabular-nums">{mutual ? friendsCount : followersCount}</p><p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{mutual ? t('Vänner', 'Friends') : t('Följare', 'Followers')}</p></div>
         </div>
         <div className="mt-4"><FollowButton id={f.id} size="md" block /></div>
         <p className="mt-2 text-center text-xs text-muted">
@@ -119,7 +121,10 @@ export default function FriendProfile({ id }: { id: string }) {
                   const ex = getExercise(eid, s.customExercises);
                   const cardio = !!ex && ex.pattern === 'cardio';
                   const bw = !!ex && ex.equipment === 'w' && !cardio;
-                  const sets = demoSets(p, i, bw || cardio);
+                  const realEx = p.workoutExercises?.[i];
+                  const sets = realEx?.sets?.length
+                    ? realEx.sets.filter((x) => x.done).map((x) => ({ w: x.weight, r: x.reps }))
+                    : demoSets(p, i, bw || cardio);
                   return (
                     <li key={eid + i} className="rounded-2xl bg-fg/[0.04] px-3 py-2">
                       <p className="text-sm font-semibold">{exName(ex, lang)}</p>

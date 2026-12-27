@@ -1,5 +1,5 @@
 /* IRON service worker – senaste versionen direkt, offline som reserv */
-const VERSION = 'iron-v3';
+const VERSION = 'iron-v4';
 const BASE = '/iron-app/';
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon.svg', BASE + 'icons/icon-192.png'];
 

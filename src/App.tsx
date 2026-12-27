@@ -1,22 +1,23 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Dumbbell, Home as HomeIcon, LineChart, ListChecks, User, Timer, ChevronUp } from 'lucide-react';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Home as HomeIcon, Dumbbell, BookOpen, TrendingUp, User, Timer, ChevronUp } from 'lucide-react';
 import { useApp } from './lib/store';
 import { useRoute, nav } from './lib/router';
-import { ToastHost, Skeleton } from './components/ui';
-import { cn, fmtDuration } from './lib/utils';
+import { ToastHost } from './components/ui';
+import { fmtDuration, cn } from './lib/utils';
+import { startSyncLoop } from './lib/sync';
 import { runReminders } from './lib/actions';
+
+// Huvudflikarna laddas direkt så flikbyten aldrig blinkar eller visar laddningsskärm
 import Home from './screens/Home';
-// De fem huvudflikarna laddas direkt, så ett flikbyte aldrig visar en laddningsvy.
 import Routines from './screens/Routines';
 import Exercises from './screens/Exercises';
 import Progress from './screens/Progress';
 import Profile from './screens/Profile';
 
-// Övriga skärmar laddas vid behov så att första laddningen blir snabb på mobil.
-const ExerciseDetail = lazy(() => import('./screens/ExerciseDetail'));
+// Sekundära skärmar delas upp i egna chunks så första laddningen förblir snabb
 const LiveWorkout = lazy(() => import('./screens/LiveWorkout'));
-const Finish = lazy(() => import('./screens/Finish'));
+const ExerciseDetail = lazy(() => import('./screens/ExerciseDetail'));
 const RoutineEditor = lazy(() => import('./screens/RoutineEditor'));
 const ProgramDetail = lazy(() => import('./screens/ProgramDetail'));
 const Generator = lazy(() => import('./screens/Generator'));
@@ -31,57 +32,64 @@ const Auth = lazy(() => import('./screens/Auth'));
 const History = lazy(() => import('./screens/History'));
 const WorkoutDetail = lazy(() => import('./screens/WorkoutDetail'));
 const FriendProfile = lazy(() => import('./screens/FriendProfile'));
+const Legal = lazy(() => import('./screens/Legal'));
 
+const FULLSCREEN = ['/workout', '/onboarding', '/auth', '/paywall', '/routine', '/legal'];
 const TABS = [
-  { path: '/', icon: HomeIcon, sv: 'Hem', en: 'Home' },
-  { path: '/routines', icon: ListChecks, sv: 'Pass', en: 'Workouts' },
-  { path: '/exercises', icon: Dumbbell, sv: 'Övningar', en: 'Exercises' },
-  { path: '/progress', icon: LineChart, sv: 'Framsteg', en: 'Progress' },
-  { path: '/profile', icon: User, sv: 'Profil', en: 'Profile' },
+  { path: '/', sv: 'Hem', en: 'Home', icon: HomeIcon },
+  { path: '/routines', sv: 'Pass', en: 'Workouts', icon: Dumbbell },
+  { path: '/exercises', sv: 'Övningar', en: 'Exercises', icon: BookOpen },
+  { path: '/progress', sv: 'Framsteg', en: 'Progress', icon: TrendingUp },
+  { path: '/profile', sv: 'Profil', en: 'Profile', icon: User },
 ];
-const FULLSCREEN = ['/workout', '/onboarding', '/auth', '/paywall', '/finish'];
 
 function ScreenFallback() {
   return (
-    <div className="pt-safe-2 space-y-4" aria-busy="true" aria-label="Laddar">
-      <Skeleton className="mt-3 h-10 w-40" />
-      <Skeleton className="h-44 w-full rounded-[28px]" />
-      <div className="grid grid-cols-2 gap-3"><Skeleton className="h-32" /><Skeleton className="h-32" /></div>
-      <Skeleton className="h-24 w-full" />
+    <div className="pt-safe-2 space-y-4 animate-pulse" aria-busy="true">
+      <div className="h-9 w-44 rounded-2xl bg-fg/[0.08]" />
+      <div className="h-44 rounded-[28px] bg-fg/[0.06]" />
+      <div className="grid grid-cols-3 gap-2.5"><div className="h-24 rounded-3xl bg-fg/[0.06]" /><div className="h-24 rounded-3xl bg-fg/[0.06]" /><div className="h-24 rounded-3xl bg-fg/[0.06]" /></div>
     </div>
   );
 }
 
 export default function App() {
   const s = useApp();
-  const { root, param, path } = useRoute();
+  const { path, root, param } = useRoute();
 
   useEffect(() => {
-    const html = document.documentElement;
-    html.classList.toggle('light', s.settings.theme === 'light');
-    html.classList.toggle('dark', s.settings.theme !== 'light');
-    html.lang = s.settings.lang;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', s.settings.theme === 'light' ? '#F4F4F6' : '#09090B');
+    const dark = s.settings.theme === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.lang = s.settings.lang;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0A0A0B' : '#F4F4F7');
   }, [s.settings.theme, s.settings.lang]);
 
-  useEffect(() => { const t = setTimeout(runReminders, 2500); return () => clearTimeout(t); }, []);
-  // Förladda övriga skärmar i bakgrunden när startsidan visats, så navigering känns direkt.
   useEffect(() => {
-    const t = setTimeout(() => {
-      import('./screens/LiveWorkout');
-    }, 2500);
-    return () => clearTimeout(t);
+    startSyncLoop();
+    const id = setTimeout(runReminders, 1500);
+    return () => clearTimeout(id);
   }, []);
 
-  let screen: JSX.Element;
+  useEffect(() => { window.scrollTo(0, 0); }, [path]);
+
+  // Nya riktiga Supabase-konton som ännu inte gjort onboarding leds dit automatiskt
+
+  useEffect(() => {
+    if (s.auth.mode === 'supabase' && !s.profile.onboarded && root === '/') {
+      nav('/onboarding', true);
+    }
+  }, [s.auth.mode, s.profile.onboarded, root]);
+
+  let screen: React.ReactNode;
   switch (root) {
+    case '/': screen = <Home />; break;
     case '/routines': screen = <Routines />; break;
     case '/exercises': screen = <Exercises />; break;
-    case '/exercise': screen = <ExerciseDetail id={param || ''} />; break;
     case '/progress': screen = <Progress />; break;
     case '/profile': screen = <Profile />; break;
     case '/workout': screen = <LiveWorkout />; break;
-    case '/finish': screen = <Finish id={param || ''} />; break;
+    case '/exercise': screen = <ExerciseDetail id={param || ''} />; break;
     case '/routine': screen = <RoutineEditor id={param || 'new'} />; break;
     case '/program': screen = <ProgramDetail id={param || ''} />; break;
     case '/generator': screen = <Generator />; break;
@@ -94,6 +102,7 @@ export default function App() {
     case '/onboarding': screen = <Onboarding />; break;
     case '/auth': screen = <Auth />; break;
     case '/friend': screen = <FriendProfile id={param || ''} />; break;
+    case '/legal': screen = <Legal initialTab={param === 'terms' ? 'terms' : 'privacy'} />; break;
     case '/history': screen = param ? <WorkoutDetail id={param} /> : <History />; break;
     default: screen = <Home />;
   }
@@ -104,7 +113,6 @@ export default function App() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-lg relative">
       {isTab ? (
-        // Huvudflikar byts direkt, utan uttoning, så skärmen aldrig hinner bli tom.
         <main key={root} className="px-4 pb-tab">
           <Suspense fallback={null}>{screen}</Suspense>
         </main>
@@ -121,12 +129,12 @@ export default function App() {
 }
 
 function ActiveBar({ startedAt, name }: { startedAt: number; name: string }) {
-  const [now, setNow] = useState(Date.now());
   const s = useApp();
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   return (
     <motion.button initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={() => nav('/workout')}
-      className="fixed z-40 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[480px] bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] flex items-center gap-3 rounded-2xl bg-gradient-to-r from-accent-400 to-accent-600 px-4 h-14 text-white shadow-glow">
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.2rem)] inset-x-3 z-30 mx-auto max-w-[calc(32rem-1.5rem)] flex items-center gap-3 rounded-2xl bg-accent text-white px-4 py-3 shadow-glow">
       <span className="relative grid place-items-center"><Timer size={20} /><span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-white animate-pulse" /></span>
       <div className="flex-1 text-left min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">{s.settings.lang === 'sv' ? 'Pågående pass' : 'Active workout'}</p>

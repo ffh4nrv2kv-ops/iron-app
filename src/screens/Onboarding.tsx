@@ -36,15 +36,16 @@ export default function Onboarding() {
   const [equip, setEquip] = useState<string[]>(s.profile.equipment);
   const [weight, setWeight] = useState(String(s.profile.weight || ''));
   const [height, setHeight] = useState(String(s.profile.height || ''));
+  const [accepted, setAccepted] = useState(Boolean(s.profile.termsAcceptedAt));
   const wv = parseFloat(weight.replace(',', '.'));
   const hv = parseFloat(height.replace(',', '.'));
   const bodyErr = !(wv >= 30 && wv <= 300) ? t('Ange en vikt mellan 30 och 300 kg', 'Enter a weight between 30 and 300 kg') : !(hv >= 120 && hv <= 230) ? t('Ange en längd mellan 120 och 230 cm', 'Enter a height between 120 and 230 cm') : null;
   const steps = 5;
   const go = (d: number) => { setDir(d); setStep((x) => x + d); };
-  const canNext = [goal, level, days, equip.length > 0, !bodyErr][step];
+  const canNext = [goal, level, days, equip.length > 0, !bodyErr && accepted][step];
 
   const finish = () => {
-    A.updateProfile({ name: name.trim() || s.profile.name || 'Atlet', goal, level, daysPerWeek: days, equipment: equip, weight: wv, height: hv, onboarded: true });
+    A.updateProfile({ name: name.trim() || s.profile.name || 'Atlet', goal, level, daysPerWeek: days, equipment: equip, weight: wv, height: hv, onboarded: true, termsAcceptedAt: s.profile.termsAcceptedAt || Date.now() });
     A.addBodyEntry({ date: new Date().toISOString().slice(0, 10), weight: wv });
     const prog = generateProgram({ goal, level, days, equipment: equip });
     const goalName = { strength: t('Styrka', 'Strength'), muscle: t('Muskelbygge', 'Muscle'), fatloss: t('Fettförbränning', 'Fat loss'), fitness: t('Kondition', 'Fitness') }[goal];

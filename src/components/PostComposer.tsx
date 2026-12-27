@@ -33,24 +33,29 @@ export function PostComposer({ open, onClose, workoutId }: { open: boolean; onCl
     setBusy(false);
   };
 
-  const publish = () => {
+  const publish = async () => {
     const w = recent.find((x) => x.id === wid);
     if (!w && !photo && !caption.trim()) { toast(t('Lägg till ett pass, en bild eller en bildtext', 'Add a workout, a photo or a caption'), 'info'); return; }
     const all = finished(s.workouts);
     const prs = w ? prsInWorkout(all.filter((x) => x.startedAt < w.startedAt), w).length : 0;
-    A.addFeedPost({
-      title: w ? w.name : caption.trim().slice(0, 40) || t('Mitt pass', 'My workout'),
-      durationMin: w ? Math.max(1, Math.round(((w.finishedAt || w.startedAt) - w.startedAt) / 60000)) : 0,
-      volume: w ? Math.round(workoutVolume(w)) : 0,
-      prs,
-      exercises: w ? w.exercises.map((e) => e.exerciseId) : [],
-      image: photo,
-      caption: caption.trim().slice(0, 300) || undefined,
-      visibility: vis,
-      workoutId: w?.id,
-    });
-    toast(vis === 'friends' ? t('Inlägget delades med dina vänner', 'Posted to your friends') : t('Inlägget delades i flödet', 'Posted to the feed'));
-    onClose();
+    setBusy(true);
+    try {
+      await A.addFeedPost({
+        title: w ? w.name : caption.trim().slice(0, 40) || t('Mitt pass', 'My workout'),
+        durationMin: w ? Math.max(1, Math.round(((w.finishedAt || w.startedAt) - w.startedAt) / 60000)) : 0,
+        volume: w ? Math.round(workoutVolume(w)) : 0,
+        prs,
+        exercises: w ? w.exercises.map((e) => e.exerciseId) : [],
+        image: photo,
+        caption: caption.trim().slice(0, 300) || undefined,
+        visibility: vis,
+        workoutId: w?.id,
+      });
+      toast(vis === 'friends' ? t('Inlägget delades med dina vänner', 'Posted to your friends') : t('Inlägget delades i flödet', 'Posted to the feed'));
+      onClose();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

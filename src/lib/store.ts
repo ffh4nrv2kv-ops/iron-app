@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, SyncItem } from './types';
-import { createDemoState } from './seed';
+import { createDemoState, createEmptyState } from './seed';
+import { hasSupabase } from './supabase';
 import { uid } from './utils';
 
 const KEY = 'iron:state:v1';
@@ -13,14 +14,20 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed && parsed.version === 1) return migrateSocial({ ...createDemoDefaults(), ...parsed } as AppState);
+      if (parsed && parsed.version === 1) {
+        const merged = { ...createDemoDefaults(), ...parsed } as AppState;
+        return merged.auth?.mode === 'supabase' ? merged : migrateSocial(merged);
+      }
     }
   } catch { /* ignore */ }
-  return createDemoState();
+  // När Supabase är konfigurerat startar vi rent istället för med 12 veckors demodata;
+  // användaren kan alltid välja "Testa i demoläge" på inloggningsskärmen.
+  return hasSupabase ? createEmptyState() : createDemoState();
 }
-// Äldre sparade inlägg saknar bild, bildtext och synlighet. Fyll på från demon per titel, och gör Johan privat.
+
+// Äldre sparade demoinlägg saknar bild, bildtext och synlighet. Körs enbart i demoläge.
 function migrateFeed(s: AppState): AppState {
-  if (!Array.isArray(s.feed)) return s;
+  if (s.auth?.mode === 'supabase' || !Array.isArray(s.feed)) return s;
   const demo = createDemoState();
   const byTitle = new Map(demo.feed.map((p) => [p.title, p]));
   const feed = s.feed.map((p) => {
@@ -32,8 +39,9 @@ function migrateFeed(s: AppState): AppState {
   return { ...s, feed, friends };
 }
 
-// Äldre sparad data saknar followsYou. Fyll i demovärden så att ömsesidiga vänner fungerar direkt.
+// Äldre sparad demodata saknar followsYou. Fyll i demovärden enbart i demoläge.
 function migrateSocial(s: AppState): AppState {
+  if (s.auth?.mode === 'supabase') return s;
   s = migrateFeed(s);
   if (!Array.isArray(s.friends) || s.friends.every((f) => typeof f.followsYou === 'boolean')) return s;
   const demo = new Map(createDemoState().friends.map((f) => [f.id, f]));
@@ -42,7 +50,6 @@ function migrateSocial(s: AppState): AppState {
     friends: s.friends.map((f) => {
       if (typeof f.followsYou === 'boolean') return f;
       const d = demo.get(f.id);
-      // Amira följer dig i demon: gör henne till "Följer dig" om du inte redan ändrat något särskilt.
       if (f.id === 'amira' && d) return { ...f, following: false, followsYou: true };
       return { ...f, followsYou: d?.followsYou ?? false };
     }),
@@ -76,6 +83,6 @@ export function enqueue(table: string, op: SyncItem['op'], payload: unknown) {
   setState((s) => ({ ...s, syncQueue: [...s.syncQueue, { id: uid(), table, op, payload, ts: Date.now() }].slice(-500) }));
 }
 
-export function resetToDemo() { setState(createDemoState()); }
+export function resetToDemo() { setState({ ...createDemoState(), auth: { mode: 'demo' } }); }
 export function flushNow() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ } }
 window.addEventListener('pagehide', flushNow);

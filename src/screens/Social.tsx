@@ -11,6 +11,9 @@ import type { AppState, FeedPost } from '../lib/types';
 import { canSeePost, followButtonLabel, postVisibility, relation, relationLabel } from '../lib/social';
 import { PostComposer } from '../components/PostComposer';
 import { nav } from '../lib/router';
+import { hasSupabase, searchCloudProfiles } from '../lib/supabase';
+import { refreshSocial } from '../lib/sync';
+import type { Friend } from '../lib/types';
 
 type Tab = 'feed' | 'leaderboard' | 'challenges' | 'badges' | 'friends';
 
@@ -20,6 +23,7 @@ export default function Social() {
   const [tab, setTab] = useState<Tab>((query.get('tab') as Tab) || 'feed');
   const qTab = query.get('tab');
   useEffect(() => { if (qTab && ['feed', 'leaderboard', 'challenges', 'badges', 'friends'].includes(qTab)) setTab(qTab as Tab); }, [qTab]);
+  useEffect(() => { if (hasSupabase) { refreshSocial(); } }, []);
   return (
     <div>
       <Header title={t('Gemenskap', 'Community')} onBack={() => back('/')} />
@@ -312,10 +316,49 @@ function Friends() {
   const s = useApp();
   const t = useT();
   const [q, setQ] = useState('');
-  const list = s.friends.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()) || f.city.toLowerCase().includes(q.toLowerCase()));
+  const [remote, setRemote] = useState<Friend[]>([]);
+  const [searching, setSearching] = useState(false);
+  const isCloud = hasSupabase && s.auth.mode === 'supabase' && !!s.auth.userId;
+
+  useEffect(() => {
+    if (!isCloud || !s.auth.userId) { setRemote([]); return; }
+    const trimmed = q.trim();
+    if (!trimmed) { setRemote([]); return; }
+    let cancelled = false;
+    setSearching(true);
+    const timer = window.setTimeout(async () => {
+      const found = await searchCloudProfiles(trimmed, s.auth.userId!);
+      if (!cancelled) {
+        setRemote(found);
+        setSearching(false);
+      }
+    }, 280);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [q, isCloud, s.auth.userId]);
+
+  const merged = useMemo(() => {
+    const byId = new Map<string, Friend>();
+    for (const f of s.friends) byId.set(f.id, f);
+    for (const r of remote) {
+      if (!byId.has(r.id)) byId.set(r.id, r);
+    }
+    return Array.from(byId.values());
+  }, [s.friends, remote]);
+
+  const list = merged.filter((f) =>
+    f.name.toLowerCase().includes(q.toLowerCase()) ||
+    (f.username || '').toLowerCase().includes(q.toLowerCase()) ||
+    f.city.toLowerCase().includes(q.toLowerCase()),
+  );
   return (
     <div className="mt-4">
-      <Input placeholder={t('Sök vänner…', 'Search friends…')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Sök vänner', 'Search friends')} />
+      <Input placeholder={t('Sök användare eller vänner…', 'Search users or friends…')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Sök vänner', 'Search friends')} />
+      {searching && <p className="mt-2 text-xs text-muted px-1">{t('Söker…', 'Searching…')}</p>}
+      {!searching && list.length === 0 && (
+        <p className="mt-4 text-center text-sm text-muted">
+          {q.trim() ? t('Inga användare hittades.', 'No users found.') : t('Inga vänner ännu – sök efter ett namn eller bjud in en träningskompis!', 'No friends yet – search by name or invite a training buddy!')}
+        </p>
+      )}
       {(['friends', 'following', 'suggested'] as const).map((grp) => {
         const items = list.filter((f) => {
           const r = relation(f);
@@ -328,7 +371,7 @@ function Friends() {
             <div className="space-y-2">
               {items.map((f) => (
                 <div key={f.id} className="glass rounded-3xl p-3 flex items-center gap-3">
-                  <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => nav('/friend/' + f.id)}>
+                  <button className="flex flex-1 min-w-0 items-center gap-3 text-left" onClick={() => { A.upsertFriend(f); nav('/friend/' + f.id); }}>
                     <Avatar src={f.avatar} name={f.name} size={48} />
                     <div className="flex-1 min-w-0">
                       <p className="font-bold truncate flex items-center gap-1.5">{f.name}{relation(f) === 'friends' && <span className="shrink-0 rounded-full bg-emerald-500/15 text-emerald-500 px-1.5 text-[10px] font-bold">{t('Vänner', 'Friends')}</span>}</p>
@@ -336,7 +379,7 @@ function Friends() {
                       <p className="text-xs font-semibold"><span className="text-accent">🔥 {f.streak} {t('dagar', 'days')}</span>{relation(f) === 'followsYou' && <span className="ml-2 rounded-full bg-fg/[0.08] px-1.5 text-[10px] text-muted">{relationLabel('followsYou', s.settings.lang)}</span>}</p>
                     </div>
                   </button>
-                  <FollowButton id={f.id} />
+                  <FollowButton id={f.id} friend={f} />
                 </div>
               ))}
             </div>
@@ -355,10 +398,10 @@ function Friends() {
   );
 }
 
-export function FollowButton({ id, size = 'sm', block }: { id: string; size?: 'sm' | 'md' | 'lg'; block?: boolean }) {
+export function FollowButton({ id, friend, size = 'sm', block }: { id: string; friend?: Friend; size?: 'sm' | 'md' | 'lg'; block?: boolean }) {
   const s = useApp();
   const t = useT();
-  const f = s.friends.find((x) => x.id === id);
+  const f = s.friends.find((x) => x.id === id) || friend;
   if (!f) return null;
   const r = relation(f);
   const lang = s.settings.lang;
@@ -369,6 +412,7 @@ export function FollowButton({ id, size = 'sm', block }: { id: string; size?: 's
       icon={f.following ? <UserCheck size={15} /> : <UserPlus size={15} />}
       onClick={(e) => {
         e.stopPropagation();
+        A.upsertFriend(f);
         A.toggleFollow(f.id);
         const first = f.name.split(' ')[0];
         if (f.following) toast(t(`Slutade följa ${first}`, `Unfollowed ${first}`), 'info');

@@ -168,12 +168,27 @@ export function createDemoState(): AppState {
   };
 }
 
-export function createEmptyState(base: AppState): AppState {
+export function createEmptyState(base?: AppState): AppState {
+  const settings = base?.settings ?? {
+    unit: 'kg' as const, lang: 'sv' as const, theme: 'dark' as const, defaultRest: 90,
+    sound: true, vibration: true,
+    notif: { workout: true, rest: true, streak: true, pr: true, supplement: true },
+    reminderTime: '17:00',
+  };
   return {
-    ...base,
-    profile: { ...base.profile, name: '', email: '', avatar: '', onboarded: false },
-    workouts: [], active: null, routines: [], folders: [], customExercises: [], favorites: [], body: [], photos: [],
-    nutrition: {}, feed: base.feed.filter((p) => p.userId !== 'me'), notifications: [], syncQueue: [], challengesJoined: [], pro: { active: false },
-    auth: { mode: 'guest' }, welcomeDismissed: true,
+    version: 1,
+    profile: {
+      name: '', email: '', avatar: '', bio: '', city: '',
+      height: 178, weight: 75, goal: 'muscle', level: 'intermediate',
+      daysPerWeek: 4, equipment: ['b', 'd', 'c', 'm', 'w'],
+      onboarded: false, birthYear: 1998, isPrivate: false,
+    },
+    settings,
+    auth: { mode: 'guest' },
+    pro: { active: false },
+    workouts: [], active: null, routines: [], folders: [], customExercises: [], favorites: [],
+    body: [], photos: [], nutrition: {},
+    friends: [], feed: [], notifications: [], syncQueue: [], challengesJoined: [], exerciseRest: {},
+    welcomeDismissed: true,
   };
 }
